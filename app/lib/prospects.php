@@ -97,7 +97,8 @@ function prospect_clean(array $r): array
         'state'      => preg_match('/^[A-Z]{2}$/', $state) ? $state : null,
         'kind'       => isset(PROSPECT_KINDS[$kind]) ? $kind : 'other',
         'found_at'   => $s('source', 255) ?: null,
-        'notes'      => $s('notes', 300) ?: null, // e.g. "capacity: 85" from a licensing list (used in the email)
+        'notes'      => $s('notes', 300) ?: null,
+        'priority'   => !empty($r['priority']) ? 1 : 0, // email these first // e.g. "capacity: 85" from a licensing list (used in the email)
     ];
 }
 
@@ -406,7 +407,7 @@ function run_prospects(bool $force = false): array
     }
     $utc = gmdate('Y-m-d H:i:s');
     $due = rows("SELECT * FROM prospects WHERE (status = 'active' AND next_at <= ?) OR status = 'new'
-                 ORDER BY status = 'new', next_at, id LIMIT 500", [$utc]);
+                 ORDER BY status = 'new', priority DESC, next_at, id LIMIT 500", [$utc]); // follow-ups first, then priority leads, then oldest
     // Only those whose local time is a good moment right now (see prospect_send_window)
     // Business types paused by the nightly review get no NEW first emails (follow-ups continue)
     $paused = array_filter(explode(',', (string) setting('outreach_pause_kinds', '')));

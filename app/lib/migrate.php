@@ -2,7 +2,7 @@
 // Automatic database upgrades. Each request does one cheap version check; new
 // tables/columns are added once, so uploading a new zip is all an update needs.
 
-const SCHEMA_VERSION = 25;
+const SCHEMA_VERSION = 26;
 
 function setting(string $key, $default = null)
 {
@@ -113,6 +113,9 @@ function migrate(): void
         }
         if ($v < 25) {
             migration_25();
+        }
+        if ($v < 26) {
+            migration_26();
         }
         q("INSERT INTO settings (k, v) VALUES ('schema_version', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [(string) SCHEMA_VERSION]);
     } finally {
@@ -584,5 +587,13 @@ function migration_25(): void
 {
     if (!column_exists('tenants', 'founding')) {
         q('ALTER TABLE tenants ADD COLUMN founding TINYINT(1) NOT NULL DEFAULT 0');
+    }
+}
+
+/** Prospects to email first (e.g. hand-picked leads), ahead of the queue. */
+function migration_26(): void
+{
+    if (!column_exists('prospects', 'priority')) {
+        q('ALTER TABLE prospects ADD COLUMN priority TINYINT(1) NOT NULL DEFAULT 0');
     }
 }
