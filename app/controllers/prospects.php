@@ -201,11 +201,7 @@ function webhook_prospects(): void
                                'last_review' => setting('nightly_review_at', null)],
             'callbacks_7d' => (int) val("SELECT COUNT(*) FROM leads WHERE source = 'outreach' AND created_at >= ?", [gmdate('Y-m-d H:i:s', time() - 7 * 86400)]),
             // Who to call: everyone who clicked, replied, asked for a call-back or signed up in the last 14 days, with the reply's sender and subject
-            'people_14d'   => rows("SELECT p.org, p.first_name, p.email, p.phone, p.kind, p.city, p.state, p.status, e.type AS what, MAX(e.at) AS at,
-                                       (SELECT s.outcome_note FROM prospect_sends s WHERE s.prospect_id = p.id AND s.outcome = 'replied' ORDER BY s.id DESC LIMIT 1) AS reply
-                                    FROM prospect_events e JOIN prospects p ON p.id = e.prospect_id
-                                    WHERE e.type IN ('clicked','replied','demo','signed_up') AND e.at >= ?
-                                    GROUP BY p.id, e.type ORDER BY at DESC LIMIT 100", [gmdate('Y-m-d H:i:s', time() - 14 * 86400)]),
+            'people_14d'   => outreach_people(14, 100),
             'queue_priority' => (int) val("SELECT COUNT(*) FROM prospects WHERE status = 'new' AND priority = 1"),
             'mailbox'      => ['ready' => mailbox_ready(), 'problem' => mailbox_problem(), 'driver' => (string) (mail_config('contact')['driver'] ?? ''), 'host' => (string) (mail_config('contact')['host'] ?? ''), 'last_ok_utc' => setting('imap_last_ok', null), 'error' => (string) setting('imap_last_error', '')],
             'recent_sends' => rows('SELECT org, email, state, kind, status, step, last_sent_at FROM prospects WHERE last_sent_at IS NOT NULL ORDER BY last_sent_at DESC LIMIT 50'),

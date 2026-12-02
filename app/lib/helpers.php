@@ -200,6 +200,7 @@ function icon(string $name, int $size = 20): string
         'search'   => '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
         'back'     => '<path d="M15 18l-6-6 6-6"/>',
         'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        'phone'    => '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
         'download' => '<path d="M12 4v12M7 11l5 5 5-5"/><path d="M4 20h16"/>',
         'trash'    => '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
         'plus'     => '<path d="M12 5v14M5 12h14"/>',

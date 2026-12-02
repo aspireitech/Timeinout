@@ -9,6 +9,7 @@
       <li><?= icon('check', 18) ?> Live list of who is here, and reports in your inbox every morning</li>
       <li><?= icon('check', 18) ?> We set it up for you: send us your list in any format</li>
     </ul>
+    <?php if (booking_on()): ?><p style="margin-top:14px"><a class="btn btn-primary" href="<?= e(talk_url('hello')) ?>" target="_blank" rel="noopener"><?= icon('clock', 16) ?> Pick a time on our calendar</a> <span class="muted small">or leave your number below and we call you.</span></p><?php endif; ?>
     <?php if ($offer): ?><p style="background:#FFF6E5;border-radius:12px;padding:12px 14px;margin-top:14px"><b><?= e($offer) ?></b></p><?php endif; ?>
   </div>
   <?php if ($sent): $GLOBALS['gads_conv'] = 'lead'; ?>

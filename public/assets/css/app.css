@@ -487,3 +487,19 @@ label.sub { font-size: .78rem; color: var(--muted); font-weight: 600; margin-bot
 .cycle-switch a { padding: 7px 16px; border-radius: 999px; font-weight: 700; font-size: .9rem; color: var(--muted); text-decoration: none; }
 .cycle-switch a.on { background: #161B36; color: #fff; }
 .cycle-switch em { font-style: normal; font-size: .75rem; background: #E3F7F0; color: #0B5E46; padding: 2px 8px; border-radius: 999px; margin-left: 4px; }
+
+/* Sign-up (Dec 2026): five fields, help card beside it */
+.signup-wrap { max-width: 980px; margin: 10px auto 40px; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.signup-help h3 { margin: 0 0 6px; }
+.signup-help .btn { margin-top: 8px; justify-content: center; }
+.type-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.type-pick label { margin: 0; position: relative; }
+.type-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.type-pick span { display: flex; align-items: center; gap: 8px; border: 1.5px solid #dfe1ec; border-radius: 12px; padding: 11px 12px; cursor: pointer; font-weight: 600; background: #fff; }
+.type-pick input:checked + span { border-color: var(--brand, #5b4ce0); background: #f2f0ff; color: var(--brand, #5b4ce0); }
+.type-pick input:focus-visible + span { outline: 2px solid #c9c2ff; }
+#industry_other { margin-top: 8px; width: 100%; }
+details.more { margin: 4px 0 16px; border: 1px solid #e6e8f2; border-radius: 12px; padding: 10px 14px; }
+details.more summary { cursor: pointer; font-weight: 600; color: var(--muted, #6b7090); }
+details.more[open] summary { margin-bottom: 10px; }
+@media (max-width: 860px) { .signup-wrap { grid-template-columns: 1fr; } .type-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

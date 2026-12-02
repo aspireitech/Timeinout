@@ -9,7 +9,7 @@ $trial = e(base_path() . '/signup?industry=' . $c['industry'] . '&src=' . $src);
   <nav class="top" aria-label="Main">
     <a class="logo" href="<?= e(base_path()) ?>/"><span class="logo-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2A93B" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><?= e(cfg('app_name')) ?></a>
     <div class="nav-links"><a href="#features">Features</a><a href="#how">How it works</a><a href="<?= e(base_path()) ?>/whats-new">What's new</a><a href="<?= e(base_path()) ?>/#pricing">Pricing</a></div>
-    <div class="nav-cta"><a class="btn btn-ghost" href="<?= e(base_path()) ?>/login">Sign in</a><a class="btn btn-primary" href="<?= $trial ?>">Start free trial</a></div>
+    <div class="nav-cta"><a class="btn btn-ghost nav-talk" href="<?= e(talk_url($key)) ?>"<?= booking_on() ? ' target="_blank" rel="noopener"' : '' ?>>Talk to us</a><a class="btn btn-ghost" href="<?= e(base_path()) ?>/login">Sign in</a><a class="btn btn-primary" href="<?= $trial ?>">Start free trial</a></div>
   </nav>
 
   <section class="hero">
@@ -19,6 +19,7 @@ $trial = e(base_path() . '/signup?industry=' . $c['industry'] . '&src=' . $src);
       <p class="lead"><?= e($c['lead']) ?></p>
       <?php if ($fl = founding_left()): ?><p class="offer-pill"><b>Founding offer:</b> first 3 months free, we set it up for you, then 50% off for life · <b><?= e((string) $fl) ?> of <?= FOUNDING_SLOTS ?> places left</b></p><?php endif; ?>
       <div class="hero-cta"><a class="btn btn-primary" href="<?= $trial ?>">Start free, no card</a><a class="btn btn-ghost" href="#video">Watch the 40-second demo</a></div>
+      <p class="talk-line">Questions? <a href="<?= e(talk_url($key)) ?>"<?= booking_on() ? ' target="_blank" rel="noopener"' : '' ?>><?= booking_on() ? 'Pick a time to talk to a person' : 'Ask us to call you' ?></a><?php if ($ph = trim((string) setting('outreach_phone', ''))): ?> or call <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $ph)) ?>"><?= e($ph) ?></a><?php endif; ?>.</p>
       <div class="checks"><span><?= founding_left() ? FOUNDING_TRIAL_DAYS : trial_length() ?> days free</span><span>We set it up for you</span><span>Any tablet or phone</span></div>
     </div>
     <div class="camp-visual" aria-hidden="true">
@@ -66,7 +67,7 @@ $trial = e(base_path() . '/signup?industry=' . $c['industry'] . '&src=' . $src);
   <section class="final">
     <h2>See it with your own front door in mind.</h2>
     <p>A 20-minute live demo, tailored to <?= e(strtolower($c['nav'])) ?>.</p>
-    <div class="hero-cta" style="justify-content:center"><a class="btn btn-primary" href="<?= $trial ?>">Start free trial</a><a class="btn btn-ghost" href="<?= $demo ?>">Book a live demo</a></div>
+    <div class="hero-cta" style="justify-content:center"><a class="btn btn-primary" href="<?= $trial ?>">Start free trial</a><a class="btn btn-ghost" href="<?= e(talk_url($key)) ?>"<?= booking_on() ? ' target="_blank" rel="noopener"' : '' ?>><?= booking_on() ? 'Pick a time to talk' : 'Ask us to call you' ?></a></div>
   </section>
   <footer>
     <div class="camp-more">Also for: <?php foreach (CAMPAIGNS as $k => $x): if ($k === $key) { continue; } ?><a href="<?= e(base_path() . '/for/' . $k) ?>"><?= e($x['nav']) ?></a><?php endforeach; ?></div>

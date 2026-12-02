@@ -64,6 +64,7 @@ function platform_routes(string $path): void
         ['GET',      '/checklist/work',      'platform_checklist_work'],
         ['GET',      '/whats-new',           'platform_whats_new'],
         ['GET',      '/status',              'platform_status'],
+        ['GET',      '/pulse',               'platform_pulse'],
         ['GET',      '/status.json',         'platform_status_json'],
         ['GET',      '/sitemap.xml',         'seo_sitemap'],
         ['GET|POST', '/report-activity',     'platform_report_activity'],

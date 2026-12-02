@@ -343,6 +343,8 @@ function provision_tenant(array $d): array
         'state'         => $d['state'] ?: null,
         'city'          => $d['city'] ?: null,
     ];
+    // New portals start with missed sign-out reminders on (staff and parents, weekdays); the admin can turn them off
+    $data['features'] = json_encode(['signout_reminders']);
     if ($dbc) {
         $data += ['db_host' => $dbc['host'] ?: 'localhost', 'db_port' => (int) ($dbc['port'] ?: 3306), 'db_name' => $dbc['name'],
                   'db_user' => $dbc['user'], 'db_pass' => encrypt_pii($dbc['pass'])];

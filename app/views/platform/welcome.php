@@ -21,5 +21,11 @@
     <?php else: ?>
       <p class="muted small" style="margin-top:14px">Your <?= e((string) $_days) ?>-day free trial has started. Choose a plan any time in Admin → Billing.</p>
     <?php endif; ?>
+    <div class="card" style="background:#F3F1FF;box-shadow:none;margin-top:16px;text-align:left">
+      <h3 style="margin:0 0 6px">Want us to set it up with you?</h3>
+      <p class="muted" style="margin:0 0 10px">A 10-minute call: we import your list and get the tablet ready. Free.</p>
+      <a class="btn btn-primary" href="<?= e(talk_url('welcome')) ?>"<?= booking_on() ? ' target="_blank" rel="noopener"' : '' ?>><?= icon('clock', 16) ?> <?= booking_on() ? 'Pick a time' : 'Ask us to call you' ?></a>
+      <a class="btn btn-ghost" href="mailto:<?= e(contact_email()) ?>?subject=<?= rawurlencode('Our list for ' . $t['name']) ?>"><?= icon('mail', 16) ?> Email us your list</a>
+    </div>
   </div>
 </div>

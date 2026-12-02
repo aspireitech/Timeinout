@@ -72,6 +72,9 @@
         <div class="field"><label for="g-ls">Sign-up label</label><input type="text" id="g-ls" name="gads_label_signup" value="<?= e(setting('gads_label_signup', '')) ?>" placeholder="AbCdEfGhIjK"></div>
         <div class="field"><label for="g-ll">Lead label</label><input type="text" id="g-ll" name="gads_label_lead" value="<?= e(setting('gads_label_lead', '')) ?>" placeholder="LmNoPqRsTuV"></div>
       </div>
+      <h3 style="margin-top:14px"><?= icon('clock') ?> Talk to a person</h3>
+      <div class="field"><label for="g-bk">Booking page (Microsoft Bookings or any calendar link, https://…)</label><input type="url" id="g-bk" name="booking_url" value="<?= e(setting('booking_url', '')) ?>" placeholder="https://outlook.office.com/bookwithme/…">
+        <span class="muted small">Used by every "Talk to us" / "Pick a time" button (website, landing pages, sign-up, welcome page, call-back page). Empty = the buttons open the call-back form instead.</span></div>
       <h3 style="margin-top:14px"><?= icon('dollar') ?> Trial, Free plan and founding offer</h3>
       <div class="grid c3">
         <div class="field"><label for="g-td">Free trial length (days)</label><input type="number" min="1" max="365" id="g-td" name="trial_days" value="<?= trial_length() ?>"></div>
@@ -84,6 +87,14 @@
         <span><b>Free checklist slide-in</b> on the home and landing pages (after 40 seconds or 60% scroll, at most once a month per visitor)</span></label>
       <button class="btn btn-primary">Save settings</button>
     </form>
+  </div>
+  <div class="card" id="pulse">
+    <h3><?= icon('chart') ?> Private dashboard (phone bookmark)</h3>
+    <p class="muted small">One page with customers, outreach, who to call, website and system health. No sign-in: anyone with the link can view it (it cannot change anything), so keep it private. Replace it any time; the old link then stops working.</p>
+    <?php if (strlen((string) setting('pulse_key', '')) >= 32): $pl = scheme() . '://' . cfg('base_domain') . base_path() . '/pulse?k=' . setting('pulse_key'); ?>
+      <p><a href="<?= e($pl) ?>" target="_blank" rel="noopener noreferrer"><?= e($pl) ?></a></p>
+    <?php endif; ?>
+    <form method="post" class="inline-form" data-confirm="Create a new private dashboard link? The old one stops working."><?= csrf_field() ?><input type="hidden" name="action" value="pulse"><button class="btn btn-ghost"><?= strlen((string) setting('pulse_key', '')) >= 32 ? 'Replace the link' : 'Create the link' ?></button></form>
   </div>
   <div class="card">
     <h3><?= icon('check') ?> Send a test email</h3>

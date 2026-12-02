@@ -237,3 +237,24 @@ function platform_hello(): void
     view('platform/hello', ['old' => $old, 'errors' => $errors, 'sent' => $sent, 'times' => $times, 'p' => $p, 'token' => $p ? $token : '',
         'metaTitle' => 'Quick call | ' . cfg('app_name'), 'metaDesc' => 'Tell us when to call: a 10-minute look at ClockInOut with your own people.'], 'platform');
 }
+
+/**
+ * /pulse?k=<secret>: the owner's private, read-only dashboard (no sign-in, for a phone bookmark). The secret is a long random
+ * value made in /super → Settings and can be replaced there at any time; a wrong or missing key gets a plain 404.
+ */
+function platform_pulse(): void
+{
+    $key = (string) setting('pulse_key', '');
+    $sent = (string) input('k');
+    if (strlen($key) < 32 || !hash_equals($key, $sent)) {
+        usleep(250000);
+        http_response_code(404);
+        echo 'Not found';
+        exit;
+    }
+    header('Cache-Control: no-store');
+    header('X-Robots-Tag: noindex, nofollow');
+    header('Referrer-Policy: no-referrer'); // the secret link is never sent to other sites
+    view('platform/pulse', ['d' => pulse_data()]);
+}
+

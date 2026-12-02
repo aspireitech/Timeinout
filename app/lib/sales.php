@@ -389,3 +389,70 @@ function sales_bucket_link(string $m, string $key, string $group, string $preset
     };
     return base_path() . '/super/sales/list?' . http_build_query(['m' => $m, 'range' => 'custom', 'from' => $from, 'to' => $to, 'group' => $group]);
 }
+
+/** "Talk to a person": the booking page set in /super → Settings (Microsoft Bookings or similar), else the call-back page. */
+function talk_url(string $src = 'talk'): string
+{
+    $u = trim((string) setting('booking_url', ''));
+    if ($u !== '' && preg_match('#^https://[^\s"<>]+$#', $u)) {
+        return $u;
+    }
+    return base_path() . '/hello?src=' . rawurlencode($src);
+}
+
+/** true when a real booking calendar is set (the button then says "Pick a time"). */
+function booking_on(): bool
+{
+    return preg_match('#^https://[^\s"<>]+$#', trim((string) setting('booking_url', ''))) === 1;
+}
+
+/** Everyone who clicked, replied, asked for a call-back or signed up in the last $days days (newest first), with the reply's sender and subject. */
+function outreach_people(int $days = 14, int $limit = 100): array
+{
+    return rows("SELECT p.org, p.first_name, p.email, p.phone, p.kind, p.city, p.state, p.status, e.type AS what, MAX(e.at) AS at,
+                   (SELECT s.outcome_note FROM prospect_sends s WHERE s.prospect_id = p.id AND s.outcome = 'replied' ORDER BY s.id DESC LIMIT 1) AS reply
+                FROM prospect_events e JOIN prospects p ON p.id = e.prospect_id
+                WHERE e.type IN ('clicked','replied','demo','signed_up') AND e.at >= ?
+                GROUP BY p.id, e.type ORDER BY at DESC LIMIT " . max(1, min(500, $limit)), [gmdate('Y-m-d H:i:s', time() - $days * 86400)]);
+}
+
+/** Everything for the private dashboard (/pulse): customers, outreach, call list, website, leads, system health. */
+function pulse_data(): array
+{
+    $now = time();
+    $ago = fn(int $d) => gmdate('Y-m-d H:i:s', $now - $d * 86400);
+    $dayStart = (new DateTime('today', outreach_tz()))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $t = fn(string $where, array $p = []) => (int) val("SELECT COUNT(*) FROM tenants WHERE deleted_at IS NULL AND slug <> ? AND $where", array_merge([DEMO_SLUG], $p));
+    $ev = fn(string $type, string $since) => (int) val('SELECT COUNT(DISTINCT prospect_id) FROM prospect_events WHERE type = ? AND at >= ?', [$type, $since]);
+    $web = traffic_report($ago(7), gmdate('Y-m-d H:i:s', $now + 60));
+    return [
+        'customers' => [
+            'trials' => $t("status = 'trial' AND trial_ends_at >= ?", [gmdate('Y-m-d H:i:s')]),
+            'paying' => $t("status = 'active' AND plan <> 'free'"),
+            'free' => $t("status = 'active' AND plan = 'free'"),
+            'signups_7d' => $t('created_at >= ?', [$ago(7)]),
+            'signups_30d' => $t('created_at >= ?', [$ago(30)]),
+            'founding_left' => founding_left(),
+        ],
+        'outreach' => [
+            'sent_today' => (int) val('SELECT COUNT(*) FROM prospect_sends WHERE sent_at >= ?', [$dayStart]),
+            'sent_7d' => (int) val('SELECT COUNT(*) FROM prospect_sends WHERE sent_at >= ?', [$ago(7)]),
+            'clicked_7d' => $ev('clicked', $ago(7)), 'replied_7d' => $ev('replied', $ago(7)),
+            'bounced_7d' => $ev('bounced', $ago(7)), 'unsub_7d' => $ev('unsubscribed', $ago(7)),
+            'callbacks_7d' => (int) val("SELECT COUNT(*) FROM leads WHERE source = 'outreach' AND created_at >= ?", [$ago(7)]),
+            'daily_cap' => (int) setting('prospects_daily', '25'),
+            'queue_new' => (int) val("SELECT COUNT(*) FROM prospects WHERE status = 'new'"),
+            'queue_priority' => (int) val("SELECT COUNT(*) FROM prospects WHERE status = 'new' AND priority = 1"),
+            'in_sequence' => (int) val("SELECT COUNT(*) FROM prospects WHERE status = 'active'"),
+            'added_7d' => (int) val('SELECT COUNT(*) FROM prospects WHERE created_at >= ?', [$ago(7)]),
+            'from_directory_7d' => (int) val("SELECT COUNT(*) FROM prospects WHERE created_at >= ? AND found_at LIKE 'directory.aspireitech.com%'", [$ago(7)]),
+        ],
+        'people' => outreach_people(14, 60),
+        'web' => ['visits' => $web['visits'], 'demos' => $web['demos'], 'signups' => $web['signups'], 'mobile' => $web['mobile'],
+            'subscribers' => $web['subscribers'] ?? 0, 'top_sources' => array_slice($web['by_source'], 0, 6, true)],
+        'review' => ['at' => setting('nightly_review_at', null), 'note' => (string) setting('nightly_review_note', '')],
+        'health' => system_status(true),
+        'generated' => (new DateTime('now', outreach_tz()))->format('M j, Y g:i A T'),
+    ];
+}
+

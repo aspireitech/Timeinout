@@ -49,7 +49,7 @@ function platform_signup(): void
     if (is_post()) {
         $d = [
             'org_name'   => mb_substr(trim((string) input('org_name')), 0, 120),
-            'industry'   => array_key_exists((string) input('industry'), industries()) ? (string) input('industry') : 'office',
+            'industry'   => array_key_exists($ind = (string) (input('industry') === 'other' ? input('industry_other') : input('industry')), industries()) ? $ind : 'office',
             'state'      => strtoupper((string) input('state')),
             'city'       => mb_substr(trim((string) input('city')), 0, 40),
             'slug'       => clean_slug((string) input('slug')),
@@ -63,8 +63,8 @@ function platform_signup(): void
         if ($d['org_name'] === '') {
             $errors['org_name'] = 'Please enter your business name.';
         }
-        if (!isset(US_STATES[$d['state']]) && $d['state'] !== 'XX') {
-            $errors['state'] = 'Please choose your state.';
+        if ($d['state'] !== '' && !isset(US_STATES[$d['state']]) && $d['state'] !== 'XX') {
+            $d['state'] = ''; // optional now (More options); the time zone comes from the browser
         }
         if ($d['slug'] === '' && $d['org_name'] !== '') {
             $d['slug'] = suggest_slug($d['org_name'], $d['state'] === 'XX' ? '' : $d['state']);
@@ -331,6 +331,12 @@ function super_settings(): void
     require_super();
     $m = mail_config();
     if (is_post()) {
+        if (input('action') === 'pulse') { // private dashboard link: create or replace (the old link stops working)
+            setting_set('pulse_key', bin2hex(random_bytes(24)));
+            audit('Private dashboard link replaced', null, true);
+            flash('success', 'New private dashboard link created. The old link no longer works.');
+            redirect(base_path() . '/super/settings#pulse');
+        }
         if (input('action') === 'test') {
             $to = trim((string) input('test_to')) ?: (cfg('super_admin')['email'] ?? '');
             $sender = input('sender') === 'reports' ? 'reports' : 'contact';
@@ -383,6 +389,8 @@ function super_settings(): void
             setting_set($gk, preg_match('/^[A-Za-z0-9_-]{6,40}$/', $lab) ? $lab : '');
         }
         setting_set('popup_on', input('popup_on') === '1' ? '1' : '0');
+        $bk = trim((string) input('booking_url'));
+        setting_set('booking_url', preg_match('#^https://[^\s"<>]{8,300}$#', $bk) ? $bk : '');
         setting_set('trial_days', (string) max(1, min(365, (int) input('trial_days', '30'))));
         setting_set('free_plan_on', input('free_plan_on') === '1' ? '1' : '0');
         $fc = strtoupper(trim((string) input('founding_code')));

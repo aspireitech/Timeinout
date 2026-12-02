@@ -155,3 +155,18 @@
     });
   }
 })();
+
+// Sign-up: "Other" shows the full list of business types; the time zone is taken from this device
+(function () {
+  const form = document.getElementById('signup-form');
+  if (!form) return;
+  const other = document.getElementById('industry_other');
+  form.querySelectorAll('input[name=industry]').forEach((r) => r.addEventListener('change', () => {
+    other.classList.toggle('hidden', !document.getElementById('ind-other').checked);
+  }));
+  const tz = document.getElementById('timezone');
+  try {
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (tz && !tz.value && [...tz.options].some((o) => o.value === here)) tz.value = here;
+  } catch (e) { /* older browser: stays Automatic */ }
+})();

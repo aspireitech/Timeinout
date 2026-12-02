@@ -4,7 +4,7 @@
   <nav class="top" aria-label="Main">
     <a class="logo" href="<?= e(base_path()) ?>/"><span class="logo-mark"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F2A93B" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg></span><?= e(cfg('app_name')) ?></a>
     <div class="nav-links"><a href="#video">Demo video</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="<?= e(base_path()) ?>/demo<?= $sq ? '?' . $sq : '' ?>">Book a demo</a><a href="<?= e(base_path()) ?>/whats-new">What's new</a></div>
-    <div class="nav-cta"><a class="btn btn-ghost" href="<?= e(base_path()) ?>/login">Sign in</a><a class="btn btn-primary" href="<?= e(base_path()) ?>/signup<?= $sq ? '?' . $sq : '' ?>">Start free trial</a></div>
+    <div class="nav-cta"><a class="btn btn-ghost nav-talk" href="<?= e(talk_url('nav')) ?>"<?= booking_on() ? ' target="_blank" rel="noopener"' : '' ?>>Talk to us</a><a class="btn btn-ghost" href="<?= e(base_path()) ?>/login">Sign in</a><a class="btn btn-primary" href="<?= e(base_path()) ?>/signup<?= $sq ? '?' . $sq : '' ?>">Start free trial</a></div>
   </nav>
 
   <section class="hero">
@@ -14,6 +14,7 @@
       <p class="lead">One tablet by the door: staff clock in, parents sign children out, visitors sign in. You see who is here right now, and hours and reports arrive in your inbox.</p>
       <?php if ($fl = founding_left()): ?><p class="offer-pill"><b>Founding offer:</b> first 3 months free, then 50% off for life · <b><?= e((string) $fl) ?> of <?= FOUNDING_SLOTS ?> places left</b></p><?php endif; ?>
       <div class="hero-cta"><a class="btn btn-primary" href="<?= e(base_path()) ?>/signup<?= $sq ? '?' . $sq : '' ?>">Start free, no card</a><a class="btn btn-ghost" href="#video">Watch the 40-second demo</a></div>
+      <p class="talk-line">Questions? <a href="<?= e(talk_url('home')) ?>"<?= booking_on() ? ' target="_blank" rel="noopener"' : '' ?>><?= booking_on() ? 'Pick a time to talk to a person' : 'Ask us to call you' ?></a><?php if ($ph = trim((string) setting('outreach_phone', ''))): ?> or call <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', $ph)) ?>"><?= e($ph) ?></a><?php endif; ?>.</p>
       <div class="checks"><span><?= founding_left() ? FOUNDING_TRIAL_DAYS : trial_length() ?> days free</span><span>We set it up for you</span><?php if (free_plan_on()): ?><span>Free plan up to <?= FREE_PLAN['max_people'] ?> people</span><?php endif; ?></div>
     </div>
 
