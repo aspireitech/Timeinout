@@ -35,6 +35,7 @@
   <?= $content ?>
   <footer class="footer">© <?= date('Y') ?> <?= e(cfg('app_name')) ?> · Time &amp; attendance for any front door · <a href="<?= e(base_path() . '/status') ?>">System status</a></footer>
 </div>
+<?php if (setting('chat_on', '1') === '1' && preg_match('#^/(for/[a-z-]+|signup|demo|whats-new|checklist/[a-z]+|status)?$#', (string) ($GLOBALS['request_path'] ?? ''))) { require APP_DIR . '/views/partials/talk_widget.php'; } ?>
 <script src="<?= asset('js/app.js') ?>"></script>
 </body>
 </html>

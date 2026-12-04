@@ -239,6 +239,58 @@ function platform_hello(): void
 }
 
 /**
+ * POST /talk: a message or call-back request from the "Talk to us" corner chat (app/views/partials/talk_widget.php).
+ * Saved as a lead and emailed to the sales inbox like the /hello form; same per-network limit and bot trap. Answers JSON.
+ */
+function platform_talk(): void
+{
+    $times = ['morning' => 'Morning (9–12)', 'midday' => 'Around noon', 'afternoon' => 'Afternoon (1–5)', 'any' => 'Any time'];
+    $call = input('kind') === 'call';
+    $d = [
+        'name'    => mb_substr(trim((string) input('name')), 0, 120),
+        'company' => mb_substr(trim((string) input('company')), 0, 160),
+        'email'   => strtolower(mb_substr(trim((string) input('email')), 0, 190)),
+        'phone'   => mb_substr(preg_replace('/[^0-9+().\- ]/', '', (string) input('phone')), 0, 40),
+        'message' => mb_substr(trim((string) input('message')), 0, 2000),
+        'time'    => isset($times[(string) input('time')]) ? (string) input('time') : 'any',
+        'page'    => mb_substr(preg_replace('#[^a-z0-9/_-]#i', '', (string) input('page')), 0, 80),
+    ];
+    $digits = strlen(preg_replace('/\D/', '', $d['phone']));
+    if ($d['name'] === '') {
+        json_out(['ok' => false, 'error' => 'Please enter your name.'], 422);
+    }
+    if ($d['email'] !== '' && !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
+        json_out(['ok' => false, 'error' => 'Please check the email address.'], 422);
+    }
+    if ($call ? $digits < 7 : ($d['email'] === '' && $digits < 7)) {
+        json_out(['ok' => false, 'error' => $call ? 'Please enter a phone number.' : 'Please leave an email or phone so we can answer.'], 422);
+    }
+    if ((int) val('SELECT COUNT(*) FROM leads WHERE ip = ? AND created_at > ?', [client_ip(), gmdate('Y-m-d H:i:s', time() - 3600)]) >= 5) {
+        json_out(['ok' => false, 'error' => 'Too many messages from your network. Please try again later or email us.'], 429);
+    }
+    $first = explode(' ', $d['name'])[0];
+    if ((string) input('website') !== '') { // hidden field: only bots fill it in (they still see "thank you")
+        json_out(['ok' => true, 'message' => 'Thanks, ' . $first . '!']);
+    }
+    $what = $call ? 'Call-back request from the website chat · best time: ' . $times[$d['time']] : 'Question from the website chat';
+    $lead = ['name' => $d['name'], 'email' => $d['email'], 'company' => $d['company'] !== '' ? $d['company'] : '(not given)', 'phone' => $d['phone'],
+        'industry' => '', 'employees' => '',
+        'message' => $what . ($d['page'] !== '' ? ' · page ' . $d['page'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : '')];
+    $id = insert('leads', $lead + ['status' => 'new', 'ip' => client_ip(), 'source' => lead_source() ?: 'chat', 'created_at' => gmdate('Y-m-d H:i:s')]);
+    $ok = lead_notify($lead + ['source' => 'website chat' . ($call ? ' (call-back)' : '')]);
+    update('leads', ['emailed' => $ok ? 1 : 0], 'id = ?', [$id]);
+    if ($d['email'] !== '') {
+        prospect_converted($d['email'], 'demo');
+    }
+    prospect_converted_cookie('demo');
+    $GLOBALS['audit_system'] = true;
+    audit($call ? 'Call-back request' : 'Chat question', $lead['company'] . ' — ' . $d['name'], true, 'website chat');
+    json_out(['ok' => true, 'message' => $call
+        ? 'Thanks, ' . $first . '! We will call you at ' . $d['phone'] . ' (' . strtolower($times[$d['time']]) . '), usually within one business day.'
+        : 'Thanks, ' . $first . '! We got your message and will reply ' . ($d['email'] !== '' ? 'to ' . $d['email'] : 'at ' . $d['phone']) . ', usually the same business day.']);
+}
+
+/**
  * /pulse?k=<secret>: the owner's private, read-only dashboard (no sign-in, for a phone bookmark). The secret is a long random
  * value made in /super → Settings and can be replaced there at any time; a wrong or missing key gets a plain 404.
  */

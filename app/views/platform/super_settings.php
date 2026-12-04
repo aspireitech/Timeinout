@@ -85,6 +85,8 @@
         <span><b>Free plan</b>: up to <?= FREE_PLAN['max_people'] ?> people and <?= FREE_PLAN['max_logins'] ?> login, offered in Admin → Billing and on the pricing page</span></label>
       <label class="check"><input type="checkbox" name="popup_on" value="1" <?= setting('popup_on', '1') === '1' ? 'checked' : '' ?>>
         <span><b>Free checklist slide-in</b> on the home and landing pages (after 40 seconds or 60% scroll, at most once a month per visitor)</span></label>
+      <label class="check"><input type="checkbox" name="chat_on" value="1" <?= setting('chat_on', '1') === '1' ? 'checked' : '' ?>>
+        <span><b>"Talk to us" chat bubble</b> in the corner of the public pages: quick answers, "Pick a time" (your booking link above) and a message / call-me form that arrives as a lead</span></label>
       <button class="btn btn-primary">Save settings</button>
     </form>
   </div>

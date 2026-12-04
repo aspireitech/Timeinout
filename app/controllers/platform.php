@@ -389,6 +389,7 @@ function super_settings(): void
             setting_set($gk, preg_match('/^[A-Za-z0-9_-]{6,40}$/', $lab) ? $lab : '');
         }
         setting_set('popup_on', input('popup_on') === '1' ? '1' : '0');
+        setting_set('chat_on', input('chat_on') === '1' ? '1' : '0');
         $bk = trim((string) input('booking_url'));
         setting_set('booking_url', preg_match('#^https://[^\s"<>]{8,300}$#', $bk) ? $bk : '');
         setting_set('trial_days', (string) max(1, min(365, (int) input('trial_days', '30'))));

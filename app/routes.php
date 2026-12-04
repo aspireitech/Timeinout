@@ -58,6 +58,7 @@ function platform_routes(string $path): void
         ['GET|POST', '/signup',              'platform_signup'],
         ['GET|POST', '/demo',                'platform_demo'],
         ['GET|POST', '/hello',               'platform_hello'],
+        ['POST',     '/talk',                'platform_talk'],
         ['POST',     '/subscribe',           'platform_subscribe'],
         ['GET|POST', '/subscribe/stop',      'platform_subscribe_stop'],
         ['GET',      '/checklist/care',      'platform_checklist_care'],
