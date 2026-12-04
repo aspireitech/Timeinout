@@ -74,7 +74,14 @@
       </div>
       <h3 style="margin-top:14px"><?= icon('clock') ?> Talk to a person</h3>
       <div class="field"><label for="g-bk">Booking page (Microsoft Bookings or any calendar link, https://…)</label><input type="url" id="g-bk" name="booking_url" value="<?= e(setting('booking_url', '')) ?>" placeholder="https://outlook.office.com/bookwithme/…">
-        <span class="muted small">Used by every "Talk to us" / "Pick a time" button (website, landing pages, sign-up, welcome page, call-back page). Empty = the buttons open the call-back form instead.</span></div>
+        <span class="muted small">Optional. When set, every "Talk to us" / "Pick a time" button opens this page. Empty = visitors pick a time in our own picker below (website chat and call-back page).</span></div>
+      <?php [$cf, $ct, $cd] = call_hours(); ?>
+      <div class="grid c3">
+        <div class="field"><label for="g-cf">Calls from (hour, <?= e(outreach_tz()->getName()) ?>)</label><input type="number" min="0" max="23" id="g-cf" name="call_from" value="<?= e((string) $cf) ?>"></div>
+        <div class="field"><label for="g-ct">Calls until (hour)</label><input type="number" min="1" max="24" id="g-ct" name="call_to" value="<?= e((string) $ct) ?>"></div>
+        <div class="field"><label>Days</label><div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px"><?php foreach ([1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'] as $dn => $dl): ?><label class="check" style="margin:0"><input type="checkbox" name="call_days[]" value="<?= e((string) $dn) ?>" <?= in_array($dn, $cd, true) ? 'checked' : '' ?>> <?= e($dl) ?></label><?php endforeach; ?></div></div>
+      </div>
+      <p class="muted small">Visitors see 30-minute times in their own time zone, at least 3 hours ahead, for the next 7 days; a booked time disappears for others. You get an email with a calendar invite for each booking.</p>
       <h3 style="margin-top:14px"><?= icon('dollar') ?> Trial, Free plan and founding offer</h3>
       <div class="grid c3">
         <div class="field"><label for="g-td">Free trial length (days)</label><input type="number" min="1" max="365" id="g-td" name="trial_days" value="<?= trial_length() ?>"></div>

@@ -390,6 +390,11 @@ function super_settings(): void
         }
         setting_set('popup_on', input('popup_on') === '1' ? '1' : '0');
         setting_set('chat_on', input('chat_on') === '1' ? '1' : '0');
+        $cf = max(0, min(23, (int) input('call_from', '9')));
+        setting_set('call_from', (string) $cf);
+        setting_set('call_to', (string) max($cf + 1, min(24, (int) input('call_to', '17'))));
+        $cd = array_values(array_intersect(array_map('intval', (array) ($_POST['call_days'] ?? [])), [1, 2, 3, 4, 5, 6, 7]));
+        setting_set('call_days', implode(',', $cd ?: [1, 2, 3, 4, 5]));
         $bk = trim((string) input('booking_url'));
         setting_set('booking_url', preg_match('#^https://[^\s"<>]{8,300}$#', $bk) ? $bk : '');
         setting_set('trial_days', (string) max(1, min(365, (int) input('trial_days', '30'))));
@@ -756,7 +761,7 @@ function lead_inbox(): string
 }
 
 /** Sends the lead to the sales inbox as a formatted HTML email. */
-function lead_notify(array $d): bool
+function lead_notify(array $d, array $attachments = []): bool
 {
     $rows = [
         'Name' => $d['name'], 'Email' => '<a href="mailto:' . e($d['email']) . '">' . e($d['email']) . '</a>', 'Organization' => e($d['company']),
@@ -783,7 +788,8 @@ function lead_notify(array $d): bool
         . e(industry($d['industry'])['name']) . ' · ' . e(EMPLOYEE_RANGES[$d['employees']] ?? '') . ' people</div></div>'
         . '<div style="padding:18px 22px"><table style="width:100%;border-collapse:collapse">' . $tr . '</table>' . $msg
         . '<p style="margin:20px 0 4px;color:#6b7090;font-size:12px">Requested ' . gmdate('M j, Y H:i') . ' UTC · see all leads in the provider console.</p></div></div></div>';
-    return send_mail([lead_inbox()], 'Leads: ' . $d['company'] . ' — ' . $d['name'] . ' (' . (EMPLOYEE_RANGES[$d['employees']] ?? '') . ')', $html, [], 'contact', alert_copies());
+    $subject = !empty($d['subject']) ? (string) $d['subject'] : 'Leads: ' . $d['company'] . ' — ' . $d['name'] . ' (' . (EMPLOYEE_RANGES[$d['employees']] ?? '') . ')';
+    return send_mail([lead_inbox()], $subject, $html, $attachments, 'contact', alert_copies());
 }
 
 function super_leads(): void

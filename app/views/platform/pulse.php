@@ -68,7 +68,7 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; } td { padding:
         <div class="p">
           <div class="top"><b><?= e($p['org']) ?></b><span class="tag <?= e($cls) ?>"><?= e($label) ?> · <?= e($ago($p['at'])) ?></span></div>
           <div class="small muted"><?= e(trim(($p['first_name'] ? $p['first_name'] . ' · ' : '') . ($p['city'] ? $p['city'] . ', ' : '') . $p['state'] . ' · ' . $p['kind'], ' ·,')) ?></div>
-          <div><?php if ($p['phone']): ?><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string) $p['phone'])) ?>"><?= e($p['phone']) ?></a> · <?php endif; ?><a href="mailto:<?= e($p['email']) ?>"><?= e($p['email']) ?></a></div>
+          <div><?php if ($p['phone']): ?><a href="tel:<?= e(preg_replace('/[^0-9+]/', '', (string) $p['phone'])) ?>"><?= e($p['phone']) ?></a> · <?php endif; ?><a href="mailto:<?= e($p['email']) ?>"><?= e($p['email']) ?></a> · <a href="<?= e(base_path() . '/super/followup?email=' . rawurlencode((string) $p['email'])) ?>">Send info after the call</a></div>
           <?php if ($p['reply']): ?><div class="small"><?= e($p['reply']) ?></div><?php endif; ?>
         </div>
       <?php endforeach; ?>

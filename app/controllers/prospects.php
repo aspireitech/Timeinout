@@ -298,3 +298,64 @@ function super_jobs_run(): void
     flash('success', 'The hourly job ran. Its output is shown below the status line.');
     redirect(base_path() . '/super/prospects');
 }
+
+/**
+ * /super/followup: the "thanks for your call" email you send after phoning someone (details, the two demo videos, pricing,
+ * offer, pick-a-time and start-free links, your signature). Preview first; Send goes from the outreach mailbox, files a copy
+ * in Sent, adds or updates the prospect (status Replied, no more automatic emails) and notes it on the prospect.
+ */
+function super_followup(): void
+{
+    require_super();
+    $email = strtolower(trim((string) input('email')));
+    $p = $email !== '' ? row('SELECT * FROM prospects WHERE email = ?', [$email]) : null;
+    $o = [
+        'email' => $email,
+        'first_name' => mb_substr(trim((string) input('first_name', (string) ($p['first_name'] ?? ''))), 0, 60),
+        'org' => mb_substr(trim((string) input('org', (string) ($p['org'] ?? ''))), 0, 160),
+        'kind' => isset(PROSPECT_KINDS[(string) input('kind')]) ? (string) input('kind') : (string) ($p['kind'] ?? 'daycare'),
+        'outcome' => input('outcome') === 'later' ? 'later' : 'info',
+        'note' => mb_substr((string) input('note'), 0, 2000),
+        'title' => mb_substr(trim((string) input('title', (string) setting('outreach_title', ''))), 0, 60),
+    ];
+    $fresh = !is_post();
+    foreach (['videos', 'pricing', 'offer', 'pick', 'trial'] as $k) {
+        $o[$k] = $fresh ? !($k === 'pricing' && $o['outcome'] === 'later') : input($k) === '1';
+    }
+    $sent = null;
+    if (is_post() && input('do') === 'send') {
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            flash('error', 'Please enter a valid email address.');
+        } elseif ($p && in_array($p['status'], ['unsubscribed', 'bounced'], true)) {
+            flash('error', 'This address ' . ($p['status'] === 'bounced' ? 'bounced earlier' : 'unsubscribed') . '. Not sent.');
+        } else {
+            setting_set('outreach_title', $o['title']);
+            if (!$p) { // keep everyone you talk to in Prospects (no automatic emails: status Replied)
+                prospects_add([['org' => $o['org'] !== '' ? $o['org'] : $email, 'first_name' => $o['first_name'], 'email' => $email, 'kind' => $o['kind']]], 'call');
+                $p = row('SELECT * FROM prospects WHERE email = ?', [$email]);
+                if ($p) { // never in the cold-email queue, even if this send fails
+                    update('prospects', ['status' => 'replied', 'next_at' => null], 'id = ?', [$p['id']]);
+                    $p['status'] = 'replied';
+                }
+            }
+            [$subject, $html] = followup_email($o, $p);
+            if (send_mail([$email], $subject, $html, [], 'outreach')) {
+                if (!empty($GLOBALS['mail_raw']) && empty($GLOBALS['mail_in_sent'])) {
+                    mailbox_file_sent([$GLOBALS['mail_raw']]);
+                }
+                if ($p) {
+                    $line = gmdate('Y-m-d') . ': called; sent ' . ($o['outcome'] === 'later' ? '"not now" note' : 'info + videos') . ' (/super/followup)';
+                    update('prospects', ['status' => in_array($p['status'], ['demo', 'signed_up'], true) ? $p['status'] : 'replied', 'next_at' => null,
+                        'notes' => trim(trim((string) $p['notes']) . "\n" . $line)], 'id = ?', [$p['id']]);
+                    prospect_event((int) $p['id'], 'replied');
+                }
+                audit('Follow-up email after a call', $email, true, $o['outcome'] === 'later' ? 'not now' : 'info + videos');
+                flash('success', 'Sent to ' . $email . ' from your outreach mailbox. A copy is in its Sent folder.');
+                redirect(base_path() . '/super/followup');
+            }
+            flash('error', 'Could not send: ' . ($GLOBALS['mail_error'] ?? 'mail error'));
+        }
+    }
+    [$subject, $html] = followup_email($o, $p);
+    view('platform/super_followup', compact('o', 'p', 'subject', 'html'), 'platform');
+}

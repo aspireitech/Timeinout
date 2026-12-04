@@ -238,14 +238,21 @@ function platform_hello(): void
         'metaTitle' => 'Quick call | ' . cfg('app_name'), 'metaDesc' => 'Tell us when to call: a 10-minute look at ClockInOut with your own people.'], 'platform');
 }
 
+/** GET /talk/slots: open call times for the chat's time picker (UTC, ISO 8601). */
+function platform_talk_slots(): void
+{
+    json_out(['ok' => true, 'slots' => array_map(fn($t) => str_replace(' ', 'T', $t) . 'Z', call_slots())]);
+}
+
 /**
- * POST /talk: a message or call-back request from the "Talk to us" corner chat (app/views/partials/talk_widget.php).
- * Saved as a lead and emailed to the sales inbox like the /hello form; same per-network limit and bot trap. Answers JSON.
+ * POST /talk: from the "Talk to us" corner chat (app/views/partials/talk_widget.php): kind = book (a call at a chosen time),
+ * call (call me back) or ask (a question). Saved as a lead and emailed to the sales inbox like the /hello form; same
+ * per-network limit and bot trap. A booked call also gets a calendar invite, to you and (with an email) to the visitor.
  */
 function platform_talk(): void
 {
     $times = ['morning' => 'Morning (9–12)', 'midday' => 'Around noon', 'afternoon' => 'Afternoon (1–5)', 'any' => 'Any time'];
-    $call = input('kind') === 'call';
+    $kind = in_array(input('kind'), ['book', 'call'], true) ? (string) input('kind') : 'ask';
     $d = [
         'name'    => mb_substr(trim((string) input('name')), 0, 120),
         'company' => mb_substr(trim((string) input('company')), 0, 160),
@@ -256,14 +263,22 @@ function platform_talk(): void
         'page'    => mb_substr(preg_replace('#[^a-z0-9/_-]#i', '', (string) input('page')), 0, 80),
     ];
     $digits = strlen(preg_replace('/\D/', '', $d['phone']));
+    $slot = '';
+    if ($kind === 'book') {
+        $raw = (string) input('slot');
+        $slot = preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):00Z$/', $raw, $m) ? $m[1] . ' ' . $m[2] . ':00' : '';
+        if ($slot === '' || !in_array($slot, call_slots(), true)) {
+            json_out(['ok' => false, 'error' => 'That time is no longer free. Please pick another one.', 'retaken' => true], 409);
+        }
+    }
     if ($d['name'] === '') {
         json_out(['ok' => false, 'error' => 'Please enter your name.'], 422);
     }
     if ($d['email'] !== '' && !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
         json_out(['ok' => false, 'error' => 'Please check the email address.'], 422);
     }
-    if ($call ? $digits < 7 : ($d['email'] === '' && $digits < 7)) {
-        json_out(['ok' => false, 'error' => $call ? 'Please enter a phone number.' : 'Please leave an email or phone so we can answer.'], 422);
+    if ($kind !== 'ask' ? $digits < 7 : ($d['email'] === '' && $digits < 7)) {
+        json_out(['ok' => false, 'error' => $kind !== 'ask' ? 'Please enter a phone number.' : 'Please leave an email or phone so we can answer.'], 422);
     }
     if ((int) val('SELECT COUNT(*) FROM leads WHERE ip = ? AND created_at > ?', [client_ip(), gmdate('Y-m-d H:i:s', time() - 3600)]) >= 5) {
         json_out(['ok' => false, 'error' => 'Too many messages from your network. Please try again later or email us.'], 429);
@@ -272,22 +287,58 @@ function platform_talk(): void
     if ((string) input('website') !== '') { // hidden field: only bots fill it in (they still see "thank you")
         json_out(['ok' => true, 'message' => 'Thanks, ' . $first . '!']);
     }
-    $what = $call ? 'Call-back request from the website chat · best time: ' . $times[$d['time']] : 'Question from the website chat';
+    // The visitor's own time zone (from their browser) for their confirmation; yours for your email
+    $vtz = (string) input('tz');
+    $vtz = new DateTimeZone(valid_tz($vtz) ? $vtz : outreach_tz()->getName());
+    $at = $slot !== '' ? new DateTime($slot, new DateTimeZone('UTC')) : null;
+    $mine = $at ? (clone $at)->setTimezone(outreach_tz())->format('D, M j, g:i A T') : '';
+    $theirs = $at ? (clone $at)->setTimezone($vtz)->format('l, F j \a\t g:i A') . ' (' . str_replace('_', ' ', $vtz->getName()) . ')' : '';
+    $what = match ($kind) {
+        'book' => 'Call booked from the website: ' . $mine . ' (visitor: ' . $theirs . ')',
+        'call' => 'Call-back request from the website chat · best time: ' . $times[$d['time']],
+        default => 'Question from the website chat',
+    };
     $lead = ['name' => $d['name'], 'email' => $d['email'], 'company' => $d['company'] !== '' ? $d['company'] : '(not given)', 'phone' => $d['phone'],
         'industry' => '', 'employees' => '',
         'message' => $what . ($d['page'] !== '' ? ' · page ' . $d['page'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : '')];
-    $id = insert('leads', $lead + ['status' => 'new', 'ip' => client_ip(), 'source' => lead_source() ?: 'chat', 'created_at' => gmdate('Y-m-d H:i:s')]);
-    $ok = lead_notify($lead + ['source' => 'website chat' . ($call ? ' (call-back)' : '')]);
+    try {
+        $id = insert('leads', $lead + ['status' => 'new', 'ip' => client_ip(), 'source' => lead_source() ?: 'chat', 'created_at' => gmdate('Y-m-d H:i:s')]
+            + ($slot !== '' ? ['call_at' => $slot] : []));
+    } catch (Throwable $e) {
+        if ($slot !== '') { // someone booked the same time a moment earlier (unique call_at)
+            json_out(['ok' => false, 'error' => 'That time was just taken. Please pick another one.', 'retaken' => true], 409);
+        }
+        throw $e;
+    }
+    $ics = $at ? [call_ics($slot, 'Call: ' . $lead['company'] . ' — ' . $d['name'], 'Call ' . $d['name'] . ' at ' . $d['phone']
+        . ($d['email'] !== '' ? ' · ' . $d['email'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : ''), 'call-' . $id)] : [];
+    $ok = lead_notify($lead + ['source' => 'website chat' . ($kind === 'book' ? ' (booked call)' : ($kind === 'call' ? ' (call-back)' : '')),
+        'subject' => $at ? 'Call booked: ' . $mine . ' — ' . $lead['company'] . ' (' . $d['name'] . ')' : null], $ics);
     update('leads', ['emailed' => $ok ? 1 : 0], 'id = ?', [$id]);
+    if ($at && $d['email'] !== '') { // their confirmation, with the same invite
+        $app = e(cfg('app_name'));
+        $site = scheme() . '://' . cfg('base_domain') . base_path();
+        $phone = trim((string) setting('outreach_phone', ''));
+        $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1F2340;max-width:560px">'
+            . '<p>Hi ' . e($first) . ',</p><p>Thanks for booking a call with ' . $app . '. We will call you at <b>' . e($d['phone']) . '</b> on <b>' . e($theirs) . '</b>. '
+            . 'It takes about 10 minutes: we show you how it works with your own kind of place and answer your questions.</p>'
+            . '<p>The invite is attached so it lands in your calendar. Need another time? Just reply to this email.</p>'
+            . '<p>Before the call, here is the <a href="' . e($site . '/#video') . '" style="color:#5B4CE0">40-second demo video</a>.</p>'
+            . '<p>Talk soon,<br><b>' . e((string) setting('outreach_name', '') ?: cfg('app_name') . ' team') . '</b><br>' . $app
+            . ' &middot; <a href="' . e($site) . '" style="color:#5B4CE0">' . e(cfg('base_domain')) . '</a>' . ($phone !== '' ? ' &middot; ' . e($phone) : '') . '</p></div>';
+        send_mail([$d['email']], 'Your call with ' . cfg('app_name') . ': ' . (clone $at)->setTimezone($vtz)->format('D, M j \a\t g:i A'), $html, $ics);
+    }
     if ($d['email'] !== '') {
         prospect_converted($d['email'], 'demo');
     }
     prospect_converted_cookie('demo');
     $GLOBALS['audit_system'] = true;
-    audit($call ? 'Call-back request' : 'Chat question', $lead['company'] . ' — ' . $d['name'], true, 'website chat');
-    json_out(['ok' => true, 'message' => $call
-        ? 'Thanks, ' . $first . '! We will call you at ' . $d['phone'] . ' (' . strtolower($times[$d['time']]) . '), usually within one business day.'
-        : 'Thanks, ' . $first . '! We got your message and will reply ' . ($d['email'] !== '' ? 'to ' . $d['email'] : 'at ' . $d['phone']) . ', usually the same business day.']);
+    audit(['book' => 'Call booked', 'call' => 'Call-back request', 'ask' => 'Chat question'][$kind], $lead['company'] . ' — ' . $d['name'], true, $at ? $mine : 'website chat');
+    json_out(['ok' => true, 'message' => match ($kind) {
+        'book' => 'You are booked, ' . $first . '! We will call you at ' . $d['phone'] . ' on ' . $theirs . '.' . ($d['email'] !== '' ? ' A calendar invite is on its way to ' . $d['email'] . '.' : ''),
+        'call' => 'Thanks, ' . $first . '! We will call you at ' . $d['phone'] . ' (' . strtolower($times[$d['time']]) . '), usually within one business day.',
+        default => 'Thanks, ' . $first . '! We got your message and will reply ' . ($d['email'] !== '' ? 'to ' . $d['email'] : 'at ' . $d['phone']) . ', usually the same business day.',
+    }]);
 }
 
 /**

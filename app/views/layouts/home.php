@@ -25,7 +25,7 @@
   window.addEventListener('scroll', f, { passive: true }); f(); })();</script>
 <?php endif; ?>
 <?php if (setting('popup_on', '1') === '1' && preg_match('#^/(for/[a-z-]+)?$#', (string) ($GLOBALS['request_path'] ?? ''))) { require APP_DIR . '/views/partials/checklist_popup.php'; } ?>
-<?php if (setting('chat_on', '1') === '1' && preg_match('#^/(for/[a-z-]+|signup|demo|whats-new|checklist/[a-z]+|status)?$#', (string) ($GLOBALS['request_path'] ?? ''))) { require APP_DIR . '/views/partials/talk_widget.php'; } ?>
+<?php if (setting('chat_on', '1') === '1' && preg_match('#^/(for/[a-z-]+|signup|demo|hello|whats-new|checklist/[a-z]+|status)?$#', (string) ($GLOBALS['request_path'] ?? ''))) { require APP_DIR . '/views/partials/talk_widget.php'; } ?>
 <script src="<?= asset('js/home.js') ?>"></script>
 </body>
 </html>

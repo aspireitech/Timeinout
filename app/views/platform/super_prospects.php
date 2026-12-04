@@ -8,7 +8,7 @@ $total = array_sum($counts);
   <div class="card">
     <div class="card-head">
       <h2><?= icon('mail') ?> Outreach to prospects</h2>
-      <span class="badge <?= $on ? 'in' : 'warn' ?>"><?= $on ? 'Sending is on' : 'Sending is off' ?></span>
+      <span style="display:flex;gap:8px;align-items:center"><a class="btn btn-primary btn-sm" href="<?= e(base_path() . '/super/followup') ?>"><?= icon('mail') ?> After a call: send info</a><span class="badge <?= $on ? 'in' : 'warn' ?>"><?= $on ? 'Sending is on' : 'Sending is off' ?></span></span>
     </div>
     <?php [$jobMsg, $jobCls] = hourly_job_status(); ?>
     <p style="margin:0 0 10px"><span class="badge <?= e($jobCls) ?>"><?= e($jobMsg) ?></span></p>

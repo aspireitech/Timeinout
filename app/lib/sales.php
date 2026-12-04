@@ -456,3 +456,151 @@ function pulse_data(): array
     ];
 }
 
+/** Hours offered in the "Pick a time" picker, in the outreach time zone: [from hour, to hour, weekdays (1 = Monday)]. /super → Settings. */
+function call_hours(): array
+{
+    $from = max(0, min(23, (int) setting('call_from', '9')));
+    $to = max($from + 1, min(24, (int) setting('call_to', '17')));
+    $days = array_values(array_filter(array_map('intval', explode(',', (string) setting('call_days', '1,2,3,4,5'))), fn($d) => $d >= 1 && $d <= 7));
+    return [$from, $to, $days ?: [1, 2, 3, 4, 5]];
+}
+
+/**
+ * Open 30-minute call times for the next 7 days (UTC, 'Y-m-d H:i:s'), at least 3 hours from now, within call_hours(),
+ * minus times already booked (leads.call_at). Shown in the visitor's own time zone by the chat.
+ */
+function call_slots(): array
+{
+    [$from, $to, $days] = call_hours();
+    $tz = outreach_tz();
+    $utc = new DateTimeZone('UTC');
+    $earliest = time() + 3 * 3600;
+    $taken = [];
+    try {
+        foreach (rows('SELECT call_at FROM leads WHERE call_at >= ?', [gmdate('Y-m-d H:i:s')]) as $r) {
+            $taken[$r['call_at']] = true;
+        }
+    } catch (Throwable $e) {
+        // before migration 27: nothing booked yet
+    }
+    $out = [];
+    $day = new DateTime('today', $tz);
+    for ($i = 0; $i < 8; $i++, $day->modify('+1 day')) {
+        if (!in_array((int) $day->format('N'), $days, true)) {
+            continue;
+        }
+        for ($m = $from * 60; $m < $to * 60; $m += 30) {
+            $t = (clone $day)->setTime(intdiv($m, 60), $m % 60);
+            if ($t->getTimestamp() < $earliest) {
+                continue;
+            }
+            $k = $t->setTimezone($utc)->format('Y-m-d H:i:s');
+            if (!isset($taken[$k])) {
+                $out[] = $k;
+            }
+        }
+    }
+    return $out;
+}
+
+/** A calendar invite (.ics) for a booked call: [filename, mime, bytes] for send_mail(). */
+function call_ics(string $startUtc, string $title, string $description, string $uid): array
+{
+    $esc = fn($t) => str_replace(["\\", ';', ',', "\r", "\n"], ['\\\\', '\;', '\,', '', '\n'], $t);
+    $st = gmdate('Ymd\THis\Z', strtotime($startUtc . ' UTC'));
+    $en = gmdate('Ymd\THis\Z', strtotime($startUtc . ' UTC') + 1800);
+    $org = contact_email();
+    $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//" . $esc(cfg('app_name')) . "//Call//EN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n"
+        . 'UID:' . $uid . '@' . cfg('base_domain') . "\r\nDTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\nDTSTART:$st\r\nDTEND:$en\r\n"
+        . 'SUMMARY:' . $esc($title) . "\r\nDESCRIPTION:" . $esc($description) . "\r\nORGANIZER;CN=" . $esc(cfg('app_name')) . ":mailto:$org\r\n"
+        . "BEGIN:VALARM\r\nTRIGGER:-PT15M\r\nACTION:DISPLAY\r\nDESCRIPTION:" . $esc($title) . "\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    return ['call.ics', 'text/calendar', $ics];
+}
+
+
+/**
+ * "Thanks for your call" email you send after phoning a prospect (/super/followup). $o: email, first_name, org, kind,
+ * outcome (info | later), note (your own words, plain text), videos, pricing, offer, pick, trial (on/off), title.
+ * $p: the prospect (for tracked links), or null. Returns [subject, html].
+ */
+function followup_email(array $o, ?array $p): array
+{
+    $site = scheme() . '://' . cfg('base_domain') . base_path();
+    $app = e(cfg('app_name'));
+    $link = fn(string $to, string $plain) => $p ? prospect_link($p, 2, $to) : $site . $plain; // tracked: clicks show in Prospects
+    $kids = in_array($o['kind'], ['daycare', 'school', 'tutoring'], true);
+    $org = trim((string) $o['org']);
+    $hi = 'Hi ' . e(trim((string) $o['first_name']) !== '' ? trim((string) $o['first_name']) : 'there') . ',';
+    $par = fn($t) => '<p style="margin:0 0 14px">' . $t . '</p>';
+    $a = fn($href, $text) => '<a href="' . e($href) . '" style="color:#5B4CE0;font-weight:bold">' . $text . '</a>';
+    $later = $o['outcome'] === 'later';
+    $subject = $later ? 'Thanks for taking my call' : 'Thanks for your time today' . ($org !== '' ? ', ' . $org : '') . ': the info you asked for';
+    $body = $par($hi);
+    $body .= $par($later
+        ? 'Thank you for taking my call today. I understand the timing isn\'t right, so I won\'t keep chasing you. I\'m leaving the details below in case they are useful later.'
+        : 'Thank you for taking the time to talk with me today' . ($org !== '' ? ' about ' . e($org) : '') . '. As promised, here is a short summary of ' . $app . ' and a couple of quick videos.');
+    if (trim((string) $o['note']) !== '') {
+        $body .= $par(nl2br(e(trim((string) $o['note']))));
+    }
+    $points = $kids
+        ? ['Parents sign children in and out on a tablet at the door, and choose who is picking up. Only adults you approve.',
+           'You always see who is in the building right now, with a one-tap emergency roll call.',
+           'Staff clock in and out on the same tablet; hours are ready for payroll.',
+           'Every drop-off and pickup is on record for licensing, and a daily report arrives in your inbox.']
+        : ['Staff clock in and out on a tablet or their phone at the door, in two taps.',
+           'Hours add themselves up: download them for payroll in one click.',
+           'See who is in right now, and get a reminder when someone forgets to sign out.',
+           'Visitors sign in too, and a daily report arrives in your inbox every morning.'];
+    $rows = '';
+    foreach ($points as $t) {
+        $rows .= '<tr><td valign="top" style="color:#0E8A66;font-weight:bold;padding:3px 10px 3px 0">&#10003;</td><td style="padding:3px 0">' . e($t) . '</td></tr>';
+    }
+    $body .= '<p style="margin:0 0 8px"><b>What ' . $app . ' does</b></p><table role="presentation" cellpadding="0" cellspacing="0" style="font-size:15px;line-height:1.5;margin:0 0 16px">' . $rows . '</table>';
+    $body .= $par('All you need is a tablet or phone by the door (any iPad or Android). Nothing to install, and we import your list for you, in any format.');
+    if (!empty($o['videos'])) {
+        $v = [['safe-pickup', 'Safe pickups (40 sec)'], ['staff-hours', 'Staff hours for payroll (40 sec)']];
+        if (!$kids) {
+            $v = array_reverse($v);
+        }
+        $cells = '';
+        foreach ($v as [$file, $label]) {
+            $href = $link('video', '/#video');
+            $cells .= '<td width="50%" valign="top" style="padding:0 6px"><a href="' . e($href) . '"><img src="' . e($site . '/assets/video/' . $file . '.jpg') . '" width="170" alt="' . e($label) . '" style="display:block;width:100%;max-width:170px;height:auto;border:0;border-radius:12px;margin:0 auto"></a>'
+                . '<div style="font-size:13px;margin-top:6px;text-align:center"><a href="' . e($href) . '" style="color:#5B4CE0">&#9654; ' . e($label) . '</a></div></td>';
+        }
+        $body .= '<p style="margin:6px 0 8px"><b>See it in 40 seconds</b></p><table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 16px"><tr>' . $cells . '</tr></table>';
+    }
+    if (!empty($o['pricing'])) {
+        $list = [];
+        if (free_plan_on()) {
+            $list[] = 'Free: up to ' . FREE_PLAN['max_people'] . ' people';
+        }
+        foreach (plans() as $pl) {
+            $list[] = e($pl['name']) . ' ' . e($pl['price']) . ' (' . e(strtolower($pl['limit'])) . ')';
+        }
+        $body .= $par('<b>Pricing:</b> ' . implode(' &middot; ', $list) . '. Every plan starts with ' . (founding_left() ? FOUNDING_TRIAL_DAYS : trial_length()) . ' days free, no credit card.');
+    }
+    if (!empty($o['offer']) && founding_left()) {
+        $body .= '<p style="margin:0 0 14px;padding:10px 12px;background:#FFF6E5;border-radius:8px"><b>Founding offer: 3 months free, we set everything up for you, then 50% off for life.</b> Only ' . founding_left() . ' places left.</p>';
+    }
+    $next = [];
+    if (!empty($o['pick'])) {
+        $next[] = $a($link('hello', '/hello'), $later ? 'pick a time for a quick call' : 'pick a time for a 10-minute walkthrough') . ' (you choose from open times)';
+    }
+    if (!empty($o['trial'])) {
+        $next[] = $a($link('signup', '/signup?src=followup'), 'start free') . ' and try it with your own list';
+    }
+    if ($next) {
+        $body .= $par(($later ? 'Whenever the timing is better, you can ' : 'Next step, whenever you are ready: ') . implode(', or ', $next) . '. Or simply reply to this email.');
+    }
+    $name = trim((string) setting('outreach_name', ''));
+    $title = trim((string) ($o['title'] ?? ''));
+    $phone = trim((string) setting('outreach_phone', ''));
+    $from = (string) (mail_config('outreach')['from_email'] ?? '');
+    $body .= '<p style="margin:18px 0 0;line-height:1.45">' . ($later ? 'All the best,' : 'Thanks again,') . '<br><b>' . e($name !== '' ? $name : cfg('app_name') . ' team') . '</b>'
+        . ($title !== '' ? '<br><span style="color:#6B7090">' . e($title) . ', ' . $app . '</span>' : '<br>' . $app)
+        . ($phone !== '' ? '<br>&#128222; <a href="tel:' . e(preg_replace('/[^0-9+]/', '', $phone)) . '" style="color:#1F2340">' . e($phone) . '</a>' : '')
+        . ($from !== '' ? '<br>&#9993; <a href="mailto:' . e($from) . '" style="color:#1F2340">' . e($from) . '</a>' : '')
+        . '<br>&#127760; <a href="' . e($link('home', '/')) . '" style="color:#5B4CE0">' . e(cfg('base_domain')) . '</a></p>';
+    return [$subject, '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1F2340;max-width:580px">' . $body . '</div>'];
+}

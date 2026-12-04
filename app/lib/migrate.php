@@ -2,7 +2,7 @@
 // Automatic database upgrades. Each request does one cheap version check; new
 // tables/columns are added once, so uploading a new zip is all an update needs.
 
-const SCHEMA_VERSION = 26;
+const SCHEMA_VERSION = 27;
 
 function setting(string $key, $default = null)
 {
@@ -116,6 +116,9 @@ function migrate(): void
         }
         if ($v < 26) {
             migration_26();
+        }
+        if ($v < 27) {
+            migration_27();
         }
         q("INSERT INTO settings (k, v) VALUES ('schema_version', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [(string) SCHEMA_VERSION]);
     } finally {
@@ -595,5 +598,13 @@ function migration_26(): void
 {
     if (!column_exists('prospects', 'priority')) {
         q('ALTER TABLE prospects ADD COLUMN priority TINYINT(1) NOT NULL DEFAULT 0');
+    }
+}
+
+/** Calls booked from the website (chat time picker): the chosen time, one booking per time (UNIQUE; empty rows allowed). */
+function migration_27(): void
+{
+    if (!column_exists('leads', 'call_at')) {
+        q('ALTER TABLE leads ADD COLUMN call_at DATETIME NULL, ADD UNIQUE KEY ux_leads_call_at (call_at)');
     }
 }
