@@ -81,7 +81,19 @@
         <div class="field"><label for="g-ct">Calls until (hour)</label><input type="number" min="1" max="24" id="g-ct" name="call_to" value="<?= e((string) $ct) ?>"></div>
         <div class="field"><label>Days</label><div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px"><?php foreach ([1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'] as $dn => $dl): ?><label class="check" style="margin:0"><input type="checkbox" name="call_days[]" value="<?= e((string) $dn) ?>" <?= in_array($dn, $cd, true) ? 'checked' : '' ?>> <?= e($dl) ?></label><?php endforeach; ?></div></div>
       </div>
-      <p class="muted small">Visitors see 30-minute times in their own time zone, at least 3 hours ahead, for the next 7 days; a booked time disappears for others. You get an email with a calendar invite for each booking.</p>
+      <p class="muted small">Visitors see 30-minute times in their own time zone, at least 3 hours ahead, for the next 7 days; a booked time disappears for others. You get an email for each booking.</p>
+      <div class="grid c3">
+        <div class="field"><label for="g-mm">Booked calls happen by</label><select id="g-mm" name="meet_mode">
+          <option value="phone" <?= setting('meet_mode', 'phone') !== 'zoom' ? 'selected' : '' ?>>Phone (we call them)</option>
+          <option value="zoom" <?= setting('meet_mode', 'phone') === 'zoom' ? 'selected' : '' ?>>Zoom meeting (link in the invite)</option></select>
+          <span class="muted small">Zoom: <?= zoom_ready() ? '<b>connected in config.php</b>' : 'not set up yet (the zoom keys go in app/config.php)' ?></span></div>
+        <div class="field"><label for="g-mc">Your Outlook calendar (Microsoft 365 mailbox)</label><input type="email" id="g-mc" name="meet_calendar" value="<?= e(setting('meet_calendar', '')) ?>" placeholder="you@yourdomain.com">
+          <span class="muted small">Each booking becomes a meeting here, the visitor gets the Outlook invite, and your busy times are hidden from the picker.</span></div>
+        <div class="field"><label for="g-zu">Zoom account email (optional)</label><input type="email" id="g-zu" name="zoom_user" value="<?= e(setting('zoom_user', '')) ?>" placeholder="empty = the account that made the Zoom app"></div>
+      </div>
+      <?php foreach (['meet_cal_error' => 'Outlook calendar', 'meet_zoom_error' => 'Zoom'] as $mk => $ml): if (($me = (string) setting($mk, '')) !== ''): ?>
+        <p class="small" style="color:#B42318"><b><?= e($ml) ?> problem:</b> <?= e($me) ?> <span class="muted">(bookings still work and fall back to email invites; Settings → Run the restore check tests both)</span></p>
+      <?php endif; endforeach; ?>
       <h3 style="margin-top:14px"><?= icon('dollar') ?> Trial, Free plan and founding offer</h3>
       <div class="grid c3">
         <div class="field"><label for="g-td">Free trial length (days)</label><input type="number" min="1" max="365" id="g-td" name="trial_days" value="<?= trial_length() ?>"></div>

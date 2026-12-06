@@ -89,6 +89,14 @@ return [
         'client_secret' => '',   // App registration → Certificates & secrets → client secret VALUE
     ],
 
+    // Booked calls on Zoom (optional): a Server-to-Server OAuth app at marketplace.zoom.us with the scope to create meetings.
+    // Then choose "Zoom meeting" in /super → Settings → Talk to a person. Never commit real values.
+    'zoom' => [
+        'account_id'    => '',
+        'client_id'     => '',
+        'client_secret' => '',
+    ],
+
     // The two mailboxes mail is sent from. Each signs in to SMTP with its own password.
     //   contact  sign-in codes, account notices, leads, suspicious-activity reports
     //   reports  daily / weekly / monthly / on-demand reports (replies go to contact)

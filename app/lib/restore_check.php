@@ -127,6 +127,24 @@ function restore_checks(?string $sendTestTo = null): array
     } else {
         $add('Email', 'Sending method', 'warn', 'PHP mail() (no login, no copies, weaker delivery)', "app/config.php → 'mail' → 'driver' => 'graph' (Microsoft 365) or 'smtp'.");
     }
+    // ---------- Booked calls: Zoom and the Outlook calendar (only when set up) ----------
+    if (zoom_ready()) {
+        $try('Calls', 'Zoom sign-in (Server-to-Server app)', function () {
+            zoom_token(true);
+            return ['ok', 'token received'];
+        }, "marketplace.zoom.us → Manage → your Server-to-Server OAuth app → App credentials → app/config.php 'zoom' (account_id, client_id, client_secret); scope meeting:write:meeting (or meeting:write:admin), app activated.");
+    } elseif (setting('meet_mode', 'phone') === 'zoom') {
+        $add('Calls', 'Zoom sign-in', 'fail', "Zoom chosen in Settings but no 'zoom' keys in app/config.php (booked calls fall back to phone)", "Add 'zoom' => ['account_id', 'client_id', 'client_secret'] to app/config.php.");
+    }
+    if (meet_calendar() !== null) {
+        $try('Calls', 'Outlook calendar (' . meet_calendar() . ')', function () {
+            [$code, $d] = graph_http('POST', graph_api() . '/users/' . rawurlencode((string) meet_calendar()) . '/calendar/getSchedule',
+                ['Authorization: Bearer ' . graph_token(), 'Content-Type: application/json'], json_encode(['schedules' => [meet_calendar()],
+                    'startTime' => ['dateTime' => gmdate('Y-m-d\TH:i:s'), 'timeZone' => 'UTC'], 'endTime' => ['dateTime' => gmdate('Y-m-d\TH:i:s', time() + 86400), 'timeZone' => 'UTC']]));
+            $err = $d['value'][0]['error']['message'] ?? '';
+            return $code === 200 && $err === '' ? ['ok', 'calendar readable'] : ['fail', 'HTTP ' . $code . ': ' . ($err ?: ($d['error']['message'] ?? ''))];
+        }, 'Entra → App registrations → ClockInOut → API permissions → Microsoft Graph → Application "Calendars.ReadWrite" → Grant admin consent; the Exchange access policy must include this mailbox.');
+    }
     if ($sendTestTo) {
         $try('Email', 'Test email to ' . $sendTestTo, function () use ($sendTestTo) {
             $ok = send_mail([$sendTestTo], cfg('app_name') . ' restore check: email works', '<p>This test email was sent by the restore check at ' . gmdate('Y-m-d H:i') . ' UTC.</p>');

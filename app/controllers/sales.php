@@ -267,7 +267,7 @@ function platform_talk(): void
     if ($kind === 'book') {
         $raw = (string) input('slot');
         $slot = preg_match('/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2}):00Z$/', $raw, $m) ? $m[1] . ' ' . $m[2] . ':00' : '';
-        if ($slot === '' || !in_array($slot, call_slots(), true)) {
+        if ($slot === '' || !in_array($slot, call_slots(true), true)) {
             json_out(['ok' => false, 'error' => 'That time is no longer free. Please pick another one.', 'retaken' => true], 409);
         }
     }
@@ -276,6 +276,10 @@ function platform_talk(): void
     }
     if ($d['email'] !== '' && !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
         json_out(['ok' => false, 'error' => 'Please check the email address.'], 422);
+    }
+    $zoom = $kind === 'book' && meet_mode() === 'zoom';
+    if ($zoom && $d['email'] === '') {
+        json_out(['ok' => false, 'error' => 'Please enter your email so we can send you the Zoom link.'], 422);
     }
     if ($kind !== 'ask' ? $digits < 7 : ($d['email'] === '' && $digits < 7)) {
         json_out(['ok' => false, 'error' => $kind !== 'ask' ? 'Please enter a phone number.' : 'Please leave an email or phone so we can answer.'], 422);
@@ -310,23 +314,45 @@ function platform_talk(): void
         }
         throw $e;
     }
-    $ics = $at ? [call_ics($slot, 'Call: ' . $lead['company'] . ' — ' . $d['name'], 'Call ' . $d['name'] . ' at ' . $d['phone']
-        . ($d['email'] !== '' ? ' · ' . $d['email'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : ''), 'call-' . $id)] : [];
-    $ok = lead_notify($lead + ['source' => 'website chat' . ($kind === 'book' ? ' (booked call)' : ($kind === 'call' ? ' (call-back)' : '')),
-        'subject' => $at ? 'Call booked: ' . $mine . ' — ' . $lead['company'] . ' (' . $d['name'] . ')' : null], $ics);
+    // A booked call: a Zoom meeting (when on) and a real Outlook meeting in your calendar with the visitor invited (when a
+    // calendar mailbox is set). If either fails, the booking still stands and the .ics emails below carry it.
+    $join = '';
+    $eventId = '';
+    if ($at) {
+        $topic = 'ClockInOut call: ' . $lead['company'] . ' (' . $d['name'] . ')';
+        if ($zoom) {
+            try {
+                $join = zoom_create_meeting($topic, $slot, 30, 'Call with ' . $d['name'] . ', ' . $lead['company'] . '. Phone: ' . $d['phone'])['join_url'];
+            } catch (Throwable $e) {
+                error_log('Zoom: ' . $e->getMessage());
+                setting_set('meet_zoom_error', mb_substr(gmdate('Y-m-d H:i') . ' UTC: ' . $e->getMessage(), 0, 300));
+            }
+        }
+        if ($d['email'] !== '' && meet_calendar() !== null) {
+            try {
+                // fixed subject: the invite goes out from your own mailbox, so no visitor-typed text in it (the attendee shows who it is)
+                $eventId = meet_create_event($slot, 30, cfg('app_name') . ' call (10 minutes)', talk_invite_html($d, $first, $theirs, $join), $d['email'], $d['name'],
+                    $join !== '' ? $join : 'Phone call: we call ' . $d['phone'], 'call-' . $id);
+            } catch (Throwable $e) {
+                error_log('Calendar: ' . $e->getMessage());
+                setting_set('meet_cal_error', mb_substr(gmdate('Y-m-d H:i') . ' UTC: ' . $e->getMessage(), 0, 300));
+            }
+        }
+        if ($join !== '' || $eventId !== '') {
+            $lead['message'] .= ($join !== '' ? "\nZoom: " . $join : '') . ($eventId !== '' ? "\nIn your Outlook calendar (" . meet_calendar() . '), invite sent to ' . $d['email'] : '');
+            update('leads', ['message' => $lead['message']], 'id = ?', [$id]);
+        }
+    }
+    // Your email; with the .ics only when the call is not already in your Outlook calendar
+    $ics = $at ? [call_ics($slot, 'Call: ' . $lead['company'] . ' — ' . $d['name'], ($join !== '' ? 'Zoom: ' . $join . "\n" : '') . 'Phone: ' . $d['phone']
+        . ($d['email'] !== '' ? ' · ' . $d['email'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : ''), 'call-' . $id, $join)] : [];
+    $ok = lead_notify($lead + ['source' => 'website chat' . ($kind === 'book' ? ' (booked call' . ($join !== '' ? ', Zoom' : '') . ')' : ($kind === 'call' ? ' (call-back)' : '')),
+        'subject' => $at ? 'Call booked: ' . $mine . ' — ' . $lead['company'] . ' (' . $d['name'] . ')' : null], $eventId !== '' ? [] : $ics);
     update('leads', ['emailed' => $ok ? 1 : 0], 'id = ?', [$id]);
-    if ($at && $d['email'] !== '') { // their confirmation, with the same invite
-        $app = e(cfg('app_name'));
-        $site = scheme() . '://' . cfg('base_domain') . base_path();
-        $phone = trim((string) setting('outreach_phone', ''));
-        $html = '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1F2340;max-width:560px">'
-            . '<p>Hi ' . e($first) . ',</p><p>Thanks for booking a call with ' . $app . '. We will call you at <b>' . e($d['phone']) . '</b> on <b>' . e($theirs) . '</b>. '
-            . 'It takes about 10 minutes: we show you how it works with your own kind of place and answer your questions.</p>'
-            . '<p>The invite is attached so it lands in your calendar. Need another time? Just reply to this email.</p>'
-            . '<p>Before the call, here is the <a href="' . e($site . '/#video') . '" style="color:#5B4CE0">40-second demo video</a>.</p>'
-            . '<p>Talk soon,<br><b>' . e((string) setting('outreach_name', '') ?: cfg('app_name') . ' team') . '</b><br>' . $app
-            . ' &middot; <a href="' . e($site) . '" style="color:#5B4CE0">' . e(cfg('base_domain')) . '</a>' . ($phone !== '' ? ' &middot; ' . e($phone) : '') . '</p></div>';
-        send_mail([$d['email']], 'Your call with ' . cfg('app_name') . ': ' . (clone $at)->setTimezone($vtz)->format('D, M j \a\t g:i A'), $html, $ics);
+    if ($at && $d['email'] !== '' && $eventId === '') { // no Outlook invite went out: our own confirmation with the .ics
+        $ics2 = [call_ics($slot, 'Call with ' . cfg('app_name'), $join !== '' ? 'Join on Zoom: ' . $join : 'We call you at ' . $d['phone'], 'call-' . $id, $join)];
+        send_mail([$d['email']], 'Your call with ' . cfg('app_name') . ': ' . (clone $at)->setTimezone($vtz)->format('D, M j \a\t g:i A'),
+            talk_invite_html($d, $first, $theirs, $join, true), $ics2);
     }
     if ($d['email'] !== '') {
         prospect_converted($d['email'], 'demo');
@@ -335,10 +361,30 @@ function platform_talk(): void
     $GLOBALS['audit_system'] = true;
     audit(['book' => 'Call booked', 'call' => 'Call-back request', 'ask' => 'Chat question'][$kind], $lead['company'] . ' — ' . $d['name'], true, $at ? $mine : 'website chat');
     json_out(['ok' => true, 'message' => match ($kind) {
-        'book' => 'You are booked, ' . $first . '! We will call you at ' . $d['phone'] . ' on ' . $theirs . '.' . ($d['email'] !== '' ? ' A calendar invite is on its way to ' . $d['email'] . '.' : ''),
+        'book' => 'You are booked, ' . $first . '! ' . ($join !== '' ? 'Your Zoom call is on ' . $theirs . '. The invite with the Zoom link is on its way to ' . $d['email'] . '.'
+            : 'We will call you at ' . $d['phone'] . ' on ' . $theirs . '.' . ($d['email'] !== '' ? ' A calendar invite is on its way to ' . $d['email'] . '.' : '')),
         'call' => 'Thanks, ' . $first . '! We will call you at ' . $d['phone'] . ' (' . strtolower($times[$d['time']]) . '), usually within one business day.',
         default => 'Thanks, ' . $first . '! We got your message and will reply ' . ($d['email'] !== '' ? 'to ' . $d['email'] : 'at ' . $d['phone']) . ', usually the same business day.',
     }]);
+}
+
+/** The text of the booked-call invite / confirmation the visitor gets (escaped). $attached: an .ics is attached. */
+function talk_invite_html(array $d, string $first, string $theirs, string $join, bool $attached = false): string
+{
+    $app = e(cfg('app_name'));
+    $site = scheme() . '://' . cfg('base_domain') . base_path();
+    $phone = trim((string) setting('outreach_phone', ''));
+    $how = $join !== ''
+        ? 'We meet on <b>Zoom</b> on <b>' . e($theirs) . '</b>: <a href="' . e($join) . '" style="color:#5B4CE0;font-weight:bold">join the Zoom call</a>. '
+          . 'No Zoom account needed; you can join from a computer or phone. If Zoom gives you trouble, we call you at <b>' . e($d['phone']) . '</b>.'
+        : 'We will call you at <b>' . e($d['phone']) . '</b> on <b>' . e($theirs) . '</b>.';
+    return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1F2340;max-width:560px">'
+        . '<p>Hi ' . e($first) . ',</p><p>Thanks for booking a call with ' . $app . '. ' . $how . '</p>'
+        . '<p>It takes about 10 minutes: we show you how it works with your own kind of place and answer your questions.</p>'
+        . '<p>' . ($attached ? 'The invite is attached so it lands in your calendar. ' : '') . 'Need another time? Just reply to this email.</p>'
+        . '<p>Before the call, here is the <a href="' . e($site . '/#video') . '" style="color:#5B4CE0">40-second demo video</a>.</p>'
+        . '<p>Talk soon,<br><b>' . e((string) setting('outreach_name', '') ?: cfg('app_name') . ' team') . '</b><br>' . $app
+        . ' &middot; <a href="' . e($site) . '" style="color:#5B4CE0">' . e(cfg('base_domain')) . '</a>' . ($phone !== '' ? ' &middot; ' . e($phone) : '') . '</p></div>';
 }
 
 /**

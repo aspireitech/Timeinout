@@ -467,9 +467,10 @@ function call_hours(): array
 
 /**
  * Open 30-minute call times for the next 7 days (UTC, 'Y-m-d H:i:s'), at least 3 hours from now, within call_hours(),
- * minus times already booked (leads.call_at). Shown in the visitor's own time zone by the chat.
+ * minus times already booked (leads.call_at) and busy times in your Outlook calendar (meet_busy(), when one is set).
+ * Shown in the visitor's own time zone by the chat. $fresh re-reads the calendar (used when a booking is made).
  */
-function call_slots(): array
+function call_slots(bool $fresh = false): array
 {
     [$from, $to, $days] = call_hours();
     $tz = outreach_tz();
@@ -483,6 +484,7 @@ function call_slots(): array
     } catch (Throwable $e) {
         // before migration 27: nothing booked yet
     }
+    $busy = meet_busy(9, $fresh);
     $out = [];
     $day = new DateTime('today', $tz);
     for ($i = 0; $i < 8; $i++, $day->modify('+1 day')) {
@@ -495,7 +497,7 @@ function call_slots(): array
                 continue;
             }
             $k = $t->setTimezone($utc)->format('Y-m-d H:i:s');
-            if (!isset($taken[$k])) {
+            if (!isset($taken[$k]) && !meet_slot_busy($k, $busy)) {
                 $out[] = $k;
             }
         }
@@ -504,7 +506,7 @@ function call_slots(): array
 }
 
 /** A calendar invite (.ics) for a booked call: [filename, mime, bytes] for send_mail(). */
-function call_ics(string $startUtc, string $title, string $description, string $uid): array
+function call_ics(string $startUtc, string $title, string $description, string $uid, string $location = ''): array
 {
     $esc = fn($t) => str_replace(["\\", ';', ',', "\r", "\n"], ['\\\\', '\;', '\,', '', '\n'], $t);
     $st = gmdate('Ymd\THis\Z', strtotime($startUtc . ' UTC'));
@@ -512,7 +514,7 @@ function call_ics(string $startUtc, string $title, string $description, string $
     $org = contact_email();
     $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//" . $esc(cfg('app_name')) . "//Call//EN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n"
         . 'UID:' . $uid . '@' . cfg('base_domain') . "\r\nDTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\nDTSTART:$st\r\nDTEND:$en\r\n"
-        . 'SUMMARY:' . $esc($title) . "\r\nDESCRIPTION:" . $esc($description) . "\r\nORGANIZER;CN=" . $esc(cfg('app_name')) . ":mailto:$org\r\n"
+        . 'SUMMARY:' . $esc($title) . "\r\nDESCRIPTION:" . $esc($description) . ($location !== '' ? "\r\nLOCATION:" . $esc($location) : '') . "\r\nORGANIZER;CN=" . $esc(cfg('app_name')) . ":mailto:$org\r\n"
         . "BEGIN:VALARM\r\nTRIGGER:-PT15M\r\nACTION:DISPLAY\r\nDESCRIPTION:" . $esc($title) . "\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
     return ['call.ics', 'text/calendar', $ics];
 }

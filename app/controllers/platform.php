@@ -395,6 +395,14 @@ function super_settings(): void
         setting_set('call_to', (string) max($cf + 1, min(24, (int) input('call_to', '17'))));
         $cd = array_values(array_intersect(array_map('intval', (array) ($_POST['call_days'] ?? [])), [1, 2, 3, 4, 5, 6, 7]));
         setting_set('call_days', implode(',', $cd ?: [1, 2, 3, 4, 5]));
+        setting_set('meet_mode', input('meet_mode') === 'zoom' ? 'zoom' : 'phone');
+        foreach (['meet_calendar', 'zoom_user'] as $mk) {
+            $mv = strtolower(trim((string) input($mk)));
+            setting_set($mk, filter_var($mv, FILTER_VALIDATE_EMAIL) ? $mv : '');
+        }
+        setting_set('meet_cal_error', '');
+        setting_set('meet_zoom_error', '');
+        @unlink(APP_DIR . '/sessions/cal_busy.json');
         $bk = trim((string) input('booking_url'));
         setting_set('booking_url', preg_match('#^https://[^\s"<>]{8,300}$#', $bk) ? $bk : '');
         setting_set('trial_days', (string) max(1, min(365, (int) input('trial_days', '30'))));

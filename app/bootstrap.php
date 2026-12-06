@@ -36,6 +36,7 @@ require APP_DIR . '/lib/nurture.php';
 require APP_DIR . '/lib/prospects.php';
 require APP_DIR . '/lib/mailbox.php';
 require APP_DIR . '/lib/sales.php';
+require APP_DIR . '/lib/meetings.php';
 require APP_DIR . '/lib/traffic.php';
 require APP_DIR . '/lib/subscribers.php';
 require APP_DIR . '/lib/restore_check.php';

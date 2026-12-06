@@ -96,7 +96,7 @@ body.tk-open .tk-nudge { display: none; }
 </div>
 <div class="tk" id="tk" role="dialog" aria-label="Talk to us" aria-hidden="true"
   data-action="<?= e(base_path() . '/talk') ?>" data-slots="<?= e(base_path() . '/talk/slots') ?>" data-csrf="<?= e(csrf_token()) ?>"
-  data-signup="<?= e(base_path() . '/signup?src=chat') ?>" data-book="<?= $_tk_book ? e(talk_url('chat')) : '' ?>">
+  data-signup="<?= e(base_path() . '/signup?src=chat') ?>" data-book="<?= $_tk_book ? e(talk_url('chat')) : '' ?>" data-meet="<?= e(meet_mode()) ?>">
   <div class="tk-head">
     <b>Questions? Talk to a person</b>
     <span>The <?= e($_tk_name) ?> team · pick a time or send a message</span>
@@ -146,7 +146,8 @@ body.tk-open .tk-nudge { display: none; }
 <script>(function () {
   var box = document.getElementById('tk'), btn = document.getElementById('tk-btn'), body = document.getElementById('tk-body'), nudge = document.getElementById('tk-nudge');
   if (!box || !btn) return;
-  var book = box.dataset.book, tz = '';
+  var book = box.dataset.book, zoom = box.dataset.meet === 'zoom', tz = '';
+  var pickSay = zoom ? 'Great! Choose a day and time that suits you. We send you a Zoom link.' : 'Great! Choose a day and time that suits you. We call you then.';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
   function open(on) {
@@ -215,7 +216,8 @@ body.tk-open .tk-nudge { display: none; }
     f.kind.value = kind; f.tz.value = tz;
     if (kind === 'book') {
       f.slot.value = slot; var w = f.querySelector('.tk-when'); w.hidden = false; w.textContent = label;
-      f.time.remove(); f.message.placeholder = 'Anything we should know? (optional)'; f.email.placeholder = 'Email (for the calendar invite)';
+      f.time.remove(); f.message.placeholder = 'Anything we should know? (optional)'; f.email.placeholder = zoom ? 'Email (for the Zoom link)' : 'Email (for the calendar invite)';
+      if (zoom) { f.email.required = true; f.phone.placeholder = 'Phone (in case Zoom gives trouble)'; }
       f.querySelector('button[type=submit]').textContent = 'Book my call';
     } else if (kind === 'call') {
       f.message.placeholder = 'Anything we should know? (optional)'; f.email.placeholder = 'Email (optional)'; f.querySelector('button[type=submit]').textContent = 'Call me back';
@@ -227,6 +229,7 @@ body.tk-open .tk-nudge { display: none; }
     var f = ev.target, err = f.querySelector('.tk-err'), b = f.querySelector('button[type=submit]'), k = f.kind.value;
     err.textContent = '';
     if (!f.name.value.trim()) { err.textContent = 'Please enter your name.'; return; }
+    if (k === 'book' && zoom && !f.email.value.trim()) { err.textContent = 'Please enter your email so we can send you the Zoom link.'; return; }
     if (k !== 'ask' ? f.phone.value.replace(/\D/g, '').length < 7 : !(f.email.value.trim() || f.phone.value.trim())) {
       err.textContent = k !== 'ask' ? 'Please enter a phone number.' : 'Please leave an email or phone so we can answer.'; return; }
     b.disabled = true;
@@ -243,14 +246,14 @@ body.tk-open .tk-nudge { display: none; }
   box.addEventListener('click', function (ev) {
     var t = ev.target.closest('button[data-q], button[data-go]'); if (!t) return;
     if (t.dataset.q) { say(t.textContent, true); say(document.getElementById('tk-a-' + t.dataset.q).content.textContent); next(); }
-    else if (t.dataset.go === 'pick') { say('I\'d like to pick a time', true); if (!book) say('Great! Choose a day and time that suits you. We call you then.'); pick(); }
+    else if (t.dataset.go === 'pick') { say('I\'d like to pick a time', true); if (!book) say(pickSay); pick(); }
     else if (t.dataset.go === 'call') { say('Please call me', true); say('Happy to. Leave your number and the best time, and a person from our team calls you, usually within one business day.'); form('call'); }
     else if (t.dataset.go === 'ask') { say('I have a question', true); say('Sure, type it below. We reply by email or phone, usually the same business day.'); form('ask'); }
   });
   btn.addEventListener('click', function () { open(!box.classList.contains('on')); });
   document.getElementById('tk-x').addEventListener('click', function () { open(false); btn.focus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) open(false); });
-  function openPick() { open(true); if (!body.querySelector('.tk-pick')) { say('I\'d like to pick a time', true); if (!book) say('Great! Choose a day and time that suits you. We call you then.'); pick(); } }
+  function openPick() { open(true); if (!body.querySelector('.tk-pick')) { say('I\'d like to pick a time', true); if (!book) say(pickSay); pick(); } }
   document.querySelectorAll('a[href$="#talk"], a[href$="#talk-pick"]').forEach(function (a) {
     a.addEventListener('click', function (e) { e.preventDefault(); if (/#talk-pick$/.test(a.getAttribute('href'))) openPick(); else open(true); });
   });
