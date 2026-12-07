@@ -36,7 +36,7 @@ $trial = e(base_path() . '/signup?industry=' . $c['industry'] . '&src=' . $src);
   <?php $_vid = in_array($c['industry'], ['school', 'tutoring'], true) ? 'safe-pickup' : 'staff-hours'; ?>
   <section class="block" id="video">
     <div class="head"><span class="eyebrow">See it in 40 seconds</span><h2>What it looks like at your front door</h2></div>
-    <div class="videos"><figure><video controls preload="none" playsinline poster="<?= e(asset('video/' . $_vid . '.jpg')) ?>" src="<?= e(asset('video/' . $_vid . '.mp4')) ?>"></video></figure></div>
+    <div class="videos"><figure><video controls preload="none" playsinline aria-label="<?= $_vid === 'safe-pickup' ? 'Video: a parent signs a child out on the ClockInOut kiosk' : 'Video: staff clock in and out on the ClockInOut kiosk and hours add up for payroll' ?>" title="40-second ClockInOut demo" poster="<?= e(asset('video/' . $_vid . '.jpg')) ?>" src="<?= e(asset('video/' . $_vid . '.mp4')) ?>"></video></figure></div>
   </section>
 
   <section class="block">
@@ -47,7 +47,7 @@ $trial = e(base_path() . '/signup?industry=' . $c['industry'] . '&src=' . $src);
   </section>
 
   <section class="block" id="features">
-    <div class="head"><span class="eyebrow">What you get</span><h2>Everything you need at the door, nothing you don't</h2></div>
+    <div class="head"><span class="eyebrow">What you get</span><h2>Everything you need at the door, nothing you don't</h2><?php if (!empty($c['seo_para'])): ?><p><?= e($c['seo_para']) ?></p><?php endif; ?></div>
     <div class="camp-feats">
       <?php foreach ($c['features'] as $n => [$t, $d]): ?><div class="camp-feat"><span class="camp-num"><?= sprintf('%02d', $n + 1) ?></span><h3><?= e($t) ?></h3><p><?= e($d) ?></p></div><?php endforeach; ?>
     </div>
@@ -71,6 +71,7 @@ $trial = e(base_path() . '/signup?industry=' . $c['industry'] . '&src=' . $src);
   </section>
   <footer>
     <div class="camp-more">Also for: <?php foreach (CAMPAIGNS as $k => $x): if ($k === $key) { continue; } ?><a href="<?= e(base_path() . '/for/' . $k) ?>"><?= e($x['nav']) ?></a><?php endforeach; ?></div>
+    <?php require APP_DIR . '/views/partials/seo_links.php'; ?>
     © <?= date('Y') ?> <?= e(cfg('app_name')) ?> · <a href="<?= e(base_path()) ?>/">Home</a> · <a href="<?= e(base_path()) ?>/login">Sign in to your space</a>
   </footer>
 </div>

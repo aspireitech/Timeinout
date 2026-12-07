@@ -995,6 +995,13 @@ function platform_campaign(string $key): void
         'metaDesc' => $c['lead'], 'shareImage' => is_file(PUBLIC_DIR . '/assets/img/og/og-' . $key . '.jpg') ? 'og-' . $key . '.jpg' : null], 'home');
 }
 
+/** Search landing page /<slug> (app/lib/seo_pages.php). */
+function platform_seo_page(string $key): void
+{
+    $p = SEO_PAGES[$key];
+    view('platform/seo_page', ['key' => $key, 'p' => $p, 'metaTitle' => $p['title'] . ' | ' . cfg('app_name'), 'metaDesc' => $p['desc']], 'home');
+}
+
 /** Campaign / referral tag from ?src= (letters, numbers, dashes). */
 function lead_source(): ?string
 {
@@ -1027,7 +1034,10 @@ function seo_sitemap(): void
     foreach (array_keys(CAMPAIGNS) as $k) {
         $pages[] = ['/for/' . $k, '0.9'];
     }
-    $mod = date('Y-m-d', (int) @filemtime(APP_DIR . '/lib/campaigns.php') ?: time());
+    foreach (array_keys(SEO_PAGES) as $k) {
+        $pages[] = ['/' . $k, '0.9'];
+    }
+    $mod = date('Y-m-d', max((int) @filemtime(APP_DIR . '/lib/campaigns.php'), (int) @filemtime(APP_DIR . '/lib/seo_pages.php')) ?: time());
     header('Content-Type: application/xml; charset=utf-8');
     echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
     foreach ($pages as [$p, $prio]) {

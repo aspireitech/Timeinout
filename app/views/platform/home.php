@@ -11,6 +11,7 @@
     <div>
       <span class="eyebrow">Replace the paper sign-in sheet</span>
       <h1>Sign in and out at the door. <span class="tick">Know who's here.</span></h1>
+      <p class="h1-sub"><?= free_plan_on() ? 'Free clock in and out app' : 'Clock in and out app' ?> and digital sign-in sheet for any tablet.</p>
       <p class="lead">One tablet by the door: staff clock in, parents sign children out, visitors sign in. You see who is here right now, and hours and reports arrive in your inbox.</p>
       <?php if ($fl = founding_left()): ?><p class="offer-pill"><b>Founding offer:</b> first 3 months free, then 50% off for life · <b><?= e((string) $fl) ?> of <?= FOUNDING_SLOTS ?> places left</b></p><?php endif; ?>
       <div class="hero-cta"><a class="btn btn-primary" href="<?= e(base_path()) ?>/signup<?= $sq ? '?' . $sq : '' ?>">Start free, no card</a><a class="btn btn-ghost" href="#video">Watch the 40-second demo</a></div>
@@ -57,8 +58,8 @@
   <section class="block" id="video">
     <div class="head"><span class="eyebrow">See it in 40 seconds</span><h2>What it looks like at your front door</h2></div>
     <div class="videos">
-      <figure><video controls preload="none" playsinline poster="<?= e(asset('video/safe-pickup.jpg')) ?>" src="<?= e(asset('video/safe-pickup.mp4')) ?>"></video><figcaption>Childcare, schools, tutoring: safe pickups</figcaption></figure>
-      <figure><video controls preload="none" playsinline poster="<?= e(asset('video/staff-hours.jpg')) ?>" src="<?= e(asset('video/staff-hours.mp4')) ?>"></video><figcaption>Offices, clinics, shops: staff hours for payroll</figcaption></figure>
+      <figure><video controls preload="none" playsinline aria-label="Video: a parent signs a child out on the ClockInOut kiosk" title="Safe pickups demo" poster="<?= e(asset('video/safe-pickup.jpg')) ?>" src="<?= e(asset('video/safe-pickup.mp4')) ?>"></video><figcaption>Childcare, schools, tutoring: safe pickups</figcaption></figure>
+      <figure><video controls preload="none" playsinline aria-label="Video: staff clock in and out on the ClockInOut kiosk and hours add up for payroll" title="Staff hours demo" poster="<?= e(asset('video/staff-hours.jpg')) ?>" src="<?= e(asset('video/staff-hours.mp4')) ?>"></video><figcaption>Offices, clinics, shops: staff hours for payroll</figcaption></figure>
     </div>
   </section>
 
@@ -102,12 +103,36 @@
     <p class="pay">Start with a <?= founding_left() ? FOUNDING_TRIAL_DAYS . "-day free trial (founding offer)" : trial_length() . "-day free trial" ?> on any plan. Pay by card with Stripe, or by invoice through Wave. Need more than 500 people or several sites? <a href="<?= e(base_path()) ?>/demo?src=pricing">Talk to us</a>.</p>
   </section>
 
+  <?php
+  // FAQ: the questions people type into Google. The same list feeds the FAQPage structured data below, so they always match.
+  $faq = [
+      ['Is there a free clock in and out app?', free_plan_on()
+          ? 'Yes. The ' . cfg('app_name') . ' Free plan is free for as long as you like for up to ' . FREE_PLAN['max_people'] . ' people with ' . FREE_PLAN['max_logins'] . ' admin login. It includes the kiosk, visitor sign-in, safe pickups, live attendance and the daily email report. Bigger teams start with a free trial, no credit card.'
+          : 'Every ' . cfg('app_name') . ' plan starts with a free trial, no credit card needed. You get the full kiosk, visitor sign-in, safe pickups, live attendance and email reports.'],
+      ['Can employees clock in from a tablet or phone?', 'Yes. Open your kiosk in the web browser of any iPad, Android tablet or phone and leave it by the door. Staff tap their name, or scan a QR badge, to clock in and out. There is nothing to install and no time clock to buy.'],
+      ['How do I replace a paper sign-in sheet?', 'Sign up, send us your list of people as an Excel or CSV file (or a photo) and we set it up for you, or import it yourself. Put a tablet where the clipboard was. Everyone taps their name to sign in and out, and every entry is saved with the time.'],
+      ['Can visitors sign in on the same tablet?', 'Yes. Visitors tap Visitor and type their name, company and who they are visiting. They appear on the live list of who is in the building and in your daily visitor log.'],
+      ['Does it work as a daycare sign in and sign out app?', 'Yes. Parents tap their child\'s name and choose who is dropping off or picking up: a parent or guardian on file, or an authorized relative who types their name. You keep a dated record of every drop-off and pickup.'],
+      ['How do I get the hours for payroll?', 'Hours add up by themselves. Download daily, weekly, monthly or any date range as PDF or CSV (opens in Excel or Google Sheets), or have the reports emailed at 7:00 to you or your bookkeeper.'],
+      ['What happens if someone forgets to clock out?', 'With missed sign-out reminders (on by default for new accounts), staff with an email on file get a short reminder the next morning, and your daily report lists everyone who signed in but never signed out.'],
+      ['Is our data private?', 'Each business gets its own private space and address. Admins sign in with a code sent to their email, contact details are stored encrypted, every change is written to an audit log, and we never sell your data.'],
+  ];
+  ?>
+  <section class="block" id="faq">
+    <div class="head"><span class="eyebrow">Questions</span><h2>Questions people ask before they start</h2></div>
+    <div class="faq">
+      <?php foreach ($faq as [$q, $a]): ?><details><summary><?= e($q) ?></summary><p><?= e($a) ?></p></details><?php endforeach; ?>
+    </div>
+  </section>
+  <script type="application/ld+json"><?= json_encode(['@context' => 'https://schema.org', '@type' => 'FAQPage', 'mainEntity' => array_map(fn($f) => ['@type' => 'Question', 'name' => $f[0], 'acceptedAnswer' => ['@type' => 'Answer', 'text' => $f[1]]], $faq)], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
+
   <section class="final">
     <h2>Ditch the paper sign-in sheet this week.</h2>
     <p>Start free in a minute. Send us your list and we'll do the setup.</p>
     <a class="btn btn-primary" href="<?= e(base_path()) ?>/signup<?= $sq ? '?' . $sq : '' ?>">Start free trial</a>
   </section>
   <footer><div class="camp-more">Solutions: <?php foreach (CAMPAIGNS as $k => $x): ?><a href="<?= e(base_path() . '/for/' . $k) ?>"><?= e($x['nav']) ?></a><?php endforeach; ?></div>
+    <?php require APP_DIR . '/views/partials/seo_links.php'; ?>
     © <?= date('Y') ?> <?= e(cfg('app_name')) ?> · <a href="<?= e(base_path()) ?>/login">Sign in to your space</a></footer>
 </div>
 

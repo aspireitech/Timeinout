@@ -15,7 +15,8 @@
 </head>
 <body>
 <?= $content ?>
-<?php if (preg_match('#^/(for/[a-z-]+)?$#', (string) ($GLOBALS['request_path'] ?? ''))): $_q = ($_s = lead_source()) ? '?src=' . rawurlencode($_s) : ''; ?>
+<?php $_seoPage = isset(SEO_PAGES[ltrim((string) ($GLOBALS['request_path'] ?? ''), '/')]); // search landing pages get the same buttons and chat ?>
+<?php if ($_seoPage || preg_match('#^/(for/[a-z-]+)?$#', (string) ($GLOBALS['request_path'] ?? ''))): $_q = ($_s = lead_source()) ? '?src=' . rawurlencode($_s) : ''; ?>
 <div class="sticky-cta" id="sticky-cta" aria-hidden="true">
   <a class="btn btn-primary" href="<?= e(base_path() . '/signup' . $_q) ?>">Start free trial</a>
   <a class="btn btn-ghost" href="<?= e(base_path() . '/demo' . $_q) ?>">Book a demo</a>
@@ -25,7 +26,7 @@
   window.addEventListener('scroll', f, { passive: true }); f(); })();</script>
 <?php endif; ?>
 <?php if (setting('popup_on', '1') === '1' && preg_match('#^/(for/[a-z-]+)?$#', (string) ($GLOBALS['request_path'] ?? ''))) { require APP_DIR . '/views/partials/checklist_popup.php'; } ?>
-<?php if (setting('chat_on', '1') === '1' && preg_match('#^/(for/[a-z-]+|signup|demo|hello|whats-new|checklist/[a-z]+|status)?$#', (string) ($GLOBALS['request_path'] ?? ''))) { require APP_DIR . '/views/partials/talk_widget.php'; } ?>
+<?php if (setting('chat_on', '1') === '1' && ($_seoPage || preg_match('#^/(for/[a-z-]+|signup|demo|hello|whats-new|checklist/[a-z]+|status)?$#', (string) ($GLOBALS['request_path'] ?? '')))) { require APP_DIR . '/views/partials/talk_widget.php'; } ?>
 <script src="<?= asset('js/home.js') ?>"></script>
 </body>
 </html>

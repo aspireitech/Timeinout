@@ -50,6 +50,9 @@ function platform_routes(string $path): void
     if (preg_match('#^/for/([a-z-]+)$#', $path, $m) && isset(CAMPAIGNS[$m[1]])) {
         platform_campaign($m[1]);
     }
+    if (preg_match('#^/([a-z-]+)$#', $path, $m) && isset(SEO_PAGES[$m[1]])) { // /clock-in-and-out-app etc.
+        platform_seo_page($m[1]);
+    }
     if (isset(SHARE_LINKS[ltrim($path, '/')])) { // /linkedin, /facebook, /email, /web, /friend
         redirect(base_path() . '/?src=' . SHARE_LINKS[ltrim($path, '/')]);
     }

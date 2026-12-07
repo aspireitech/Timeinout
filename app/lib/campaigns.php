@@ -7,6 +7,7 @@ const SHARE_LINKS = ['linkedin' => 'linkedin', 'facebook' => 'facebook', 'email'
 
 const CAMPAIGNS = [
     'schools' => [
+        'seo_para' => 'Looking for a daycare sign in and sign out app? ClockInOut replaces the clipboard by the door: parents tap their child\'s name on a tablet, choose who is dropping off or picking up, and every sign-in and sign-out is saved with the time and the adult\'s name, ready for licensing checks and reports.',
         'seo_title' => 'School & Daycare Sign-In and Sign-Out App',
         'nav' => 'Schools & daycares', 'industry' => 'school', 'color' => '#B66A00', 'bg' => '#FFF1DC',
         'eyebrow' => 'For schools, daycares & after-school programs',
@@ -24,6 +25,7 @@ const CAMPAIGNS = [
         ],
     ],
     'tutoring' => [
+        'seo_para' => 'As a tutoring attendance app, ClockInOut records every session the moment a student signs in at the tablet, so you can see who came, how long they stayed and who took worksheets home, and pull attendance for billing for any month or term.',
         'seo_title' => 'Tutoring Center Attendance & Check-In App',
         'nav' => 'Tutoring & learning centers', 'industry' => 'tutoring', 'color' => '#C2421E', 'bg' => '#FFE9E2',
         'eyebrow' => 'For tutoring and learning centers',
@@ -41,6 +43,7 @@ const CAMPAIGNS = [
         ],
     ],
     'offices' => [
+        'seo_para' => 'ClockInOut is an employee clock in and out app for small offices: staff tap their name or scan a QR badge on a tablet at reception, visitors sign in on the same screen, and weekly hours arrive by email ready for payroll.',
         'seo_title' => 'Employee Clock In and Out App for Small Offices',
         'nav' => 'Offices & teams', 'industry' => 'office', 'color' => '#5B4CE0', 'bg' => '#EEEBFD',
         'eyebrow' => 'For offices, agencies and small businesses',
@@ -58,6 +61,7 @@ const CAMPAIGNS = [
         ],
     ],
     'healthcare' => [
+        'seo_para' => 'For clinics, ClockInOut works as a staff time clock and a visitor sign-in app on one tablet: staff clock in and out for each shift, visitors and vendors sign in with their name and who they are seeing, and you always know who is in the building.',
         'seo_title' => 'Clinic Staff Time Clock & Visitor Sign-In App',
         'nav' => 'Clinics & care homes', 'industry' => 'clinic', 'color' => '#0E8A66', 'bg' => '#E3F7F0',
         'eyebrow' => 'For clinics, care homes and home-care teams',
@@ -75,6 +79,7 @@ const CAMPAIGNS = [
         ],
     ],
     'gyms' => [
+        'seo_para' => 'As a gym check-in app, ClockInOut lets members check in by tapping their name or scanning a QR code at the front desk tablet. You see who is training right now and how often each member visits, and your trainers clock in on the same kiosk.',
         'seo_title' => 'Gym Check-In & Member Sign-In App',
         'nav' => 'Gyms & studios', 'industry' => 'gym', 'color' => '#5B4CE0', 'bg' => '#EEEBFD',
         'eyebrow' => 'For gyms, studios and clubs',
@@ -92,6 +97,7 @@ const CAMPAIGNS = [
         ],
     ],
     'construction' => [
+        'seo_para' => 'ClockInOut is a construction site sign-in app that runs on any tablet or phone at the gate: crews check in and out at the start and end of each shift, subcontractors and visitors sign in with their company, and Roll call shows who is on site in an emergency.',
         'seo_title' => 'Construction Site Sign-In & Crew Clock In App',
         'nav' => 'Construction & field crews', 'industry' => 'construction', 'color' => '#C2421E', 'bg' => '#FFE9E2',
         'eyebrow' => 'For construction sites, warehouses and field crews',
@@ -109,6 +115,7 @@ const CAMPAIGNS = [
         ],
     ],
     'dental' => [
+        'seo_para' => 'For dental offices, ClockInOut is a simple time clock and visitor log in one: hygienists and assistants clock in and out on a tablet at the front desk, reps and contractors sign in as visitors, and hours for payroll arrive by email.',
         'seo_title' => 'Dental Office Time Clock & Visitor Log',
         'nav' => 'Dental offices', 'industry' => 'clinic', 'color' => '#0E8A66', 'bg' => '#E3F7F0',
         'eyebrow' => 'For dental offices and specialty practices',
@@ -126,6 +133,7 @@ const CAMPAIGNS = [
         ],
     ],
     'retail' => [
+        'seo_para' => 'ClockInOut is an employee time clock app for restaurants and shops: staff clock in and out on a tablet by the back door or the counter, missed clock-outs get a reminder email, and weekly hours are ready to download for payroll.',
         'seo_title' => 'Restaurant & Retail Employee Time Clock App',
         'nav' => 'Retail stores & restaurants', 'industry' => 'retail', 'color' => '#C2421E', 'bg' => '#FFE9E2',
         'eyebrow' => 'For retail stores, restaurants and cafés',

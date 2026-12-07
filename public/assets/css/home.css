@@ -234,3 +234,23 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding-bot
 .talk-line { margin: 12px 0 0; color: var(--muted); font-size: .95rem; }
 .talk-line a { font-weight: 700; }
 @media (max-width: 720px) { .nav-talk { display: none; } }
+/* Home subheading, FAQ and search landing pages (/clock-in-and-out-app etc.) */
+.h1-sub { font-size: 1.2rem; font-weight: 700; color: var(--ink); margin: 2px 0 10px; }
+.faq { max-width: 820px; margin-inline: auto; display: grid; gap: 10px; }
+.faq details { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px 20px; }
+.faq summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::after { content: '+'; font-weight: 800; color: var(--muted); }
+.faq details[open] summary::after { content: '–'; }
+.faq details p { color: var(--muted); margin-top: 10px; }
+.seo-body { max-width: 760px; margin: 48px auto 0; display: grid; gap: 34px; }
+.seo-body h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 800; margin-bottom: 10px; }
+.seo-body p { color: var(--muted); font-size: 1.05rem; line-height: 1.65; }
+.seo-body p + p { margin-top: 12px; }
+.seo-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.seo-shots figure { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.seo-shots img { display: block; width: 100%; height: auto; }
+.seo-shots figcaption { padding: 12px 16px; font-weight: 600; font-size: .92rem; }
+.seo-hero { text-align: center; display: grid; gap: 16px; justify-items: center; padding-block: 56px 30px; }
+.seo-hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; max-width: 820px; line-height: 1.1; }
+.seo-hero .lead { max-width: 680px; }
