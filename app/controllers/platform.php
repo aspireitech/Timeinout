@@ -4,7 +4,9 @@
 
 function platform_home(): void
 {
-    view('platform/home', ['plans' => plans(), 'demo' => demo_tenant()], 'home');
+    view('platform/home', ['plans' => plans(), 'demo' => demo_tenant(),
+        'metaTitle' => 'Free Clock In and Out App & Sign-In Kiosk | ' . cfg('app_name'),
+        'metaDesc' => 'Clock in and out online from any tablet or phone. Employee time clock, visitor sign-in and safe student pickups, with reports by email. Start free, no card.'], 'home');
 }
 
 /** "Sign in" on the main site: find a business's own space by its address. */
@@ -123,7 +125,9 @@ function platform_signup(): void
         }
         $old = array_merge($old, $d, ['demo' => $d['demo'] ? '1' : '', 'state' => $d['state'] ?: (input('state') === 'XX' ? 'XX' : '')]);
     }
-    view('platform/signup', ['plans' => $plans, 'old' => $old, 'errors' => $errors], 'platform');
+    view('platform/signup', ['plans' => $plans, 'old' => $old, 'errors' => $errors,
+        'metaTitle' => 'Start Free: Online Clock In and Out App | ' . cfg('app_name'),
+        'metaDesc' => 'Set up your clock in and out kiosk in minutes. Free to start, no credit card. Staff time clock, visitor sign-in and pickups on any tablet.'], 'platform');
 }
 
 // ---------- Platform owner console ----------
@@ -987,7 +991,7 @@ function super_request_update(int $id): void
 function platform_campaign(string $key): void
 {
     $c = CAMPAIGNS[$key];
-    view('platform/campaign', ['key' => $key, 'c' => $c, 'metaTitle' => html_entity_decode(strip_tags($c['title'])) . ' | ' . cfg('app_name') . ' for ' . $c['nav'],
+    view('platform/campaign', ['key' => $key, 'c' => $c, 'metaTitle' => ($c['seo_title'] ?? html_entity_decode(strip_tags($c['title'])) . ' | ' . cfg('app_name') . ' for ' . $c['nav']) . (isset($c['seo_title']) ? ' | ' . cfg('app_name') : ''),
         'metaDesc' => $c['lead'], 'shareImage' => is_file(PUBLIC_DIR . '/assets/img/og/og-' . $key . '.jpg') ? 'og-' . $key . '.jpg' : null], 'home');
 }
 
