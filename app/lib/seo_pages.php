@@ -58,6 +58,12 @@ const SEO_PAGES = [
             ['Reports you no longer type', [
                 'Daily, weekly and monthly reports are built for you, with every sign-in and sign-out, total hours and counts. Download them as PDF or CSV, or have them emailed at 7:00 to as many people as you like. Need last March? Pick any date range.',
             ]],
+            ['Works for any front door', [
+                'Schools and daycares use it for drop-off and pickup, tutoring centers for student sessions, offices and clinics for staff and visitors, gyms for member check-in and construction sites for crews and subcontractors. Each list can have its own way to sign in: tap a name, search for it, or scan a QR badge. Material pickups, like worksheets or packages, are logged on the same screen.',
+            ]],
+            ['From paper to tablet in one afternoon', [
+                'Send us a photo of your current sheet or your Excel list and we import everyone for you. Print QR badges if you want one-second sign-in, put the tablet on a stand by the door, and keep the paper sheet for one more day if it makes you feel better. Most places never go back.',
+            ]],
             ['Free to start', [
                 'The Free plan covers up to 10 people with one admin login, free for as long as you like. Larger teams start with a free trial, no credit card, and plans from $39 a month. Send us your list in any format and we set it up for you.',
             ]],
@@ -88,6 +94,12 @@ const SEO_PAGES = [
             ]],
             ['Private by design', [
                 'Each business has its own private space and address. Admins sign in with a code sent to their email, contact details are stored encrypted, and every change is recorded in an audit log. We never sell or share your visitors\' details.',
+            ]],
+            ['Who uses a visitor sign-in app', [
+                'Offices use it for clients, interview candidates and couriers. Clinics and dental offices use it for vendors and reps. Schools and daycares use it for volunteers, contractors and parents, and construction sites for subcontractors and inspectors. Wherever people come and go, one screen at the door tells you who is inside.',
+            ]],
+            ['Set up in minutes', [
+                'Sign up, add your staff list (or send it to us and we do it for you) and open the kiosk on the reception tablet. Visitor sign-in works from the start. Add your logo and colors so the screen looks like your front desk, and choose who receives the daily report.',
             ]],
             ['Simple pricing', [
                 'Start with the Free plan for up to 10 people and one admin login, free for as long as you like, or start a free trial of a paid plan without a credit card. Paid plans start at $39 a month. There is no hardware to buy: use the tablet you already have.',
