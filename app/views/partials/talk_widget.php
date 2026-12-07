@@ -3,6 +3,8 @@
 // link from /super → Settings, or a call-back form until one is set) and a short message form that goes to the sales inbox
 // (POST /talk). No third-party script; answers are written here, a person replies to every message.
 $_tk_book = booking_on();
+$_tk_aw = (string) setting('gads_id', '');
+$_tk_conv = $_tk_aw !== '' && setting('gads_label_lead', '') !== '' ? $_tk_aw . '/' . setting('gads_label_lead', '') : ''; // Google Ads "Lead" when a chat form is sent
 $_tk_days = founding_left() ? FOUNDING_TRIAL_DAYS : trial_length();
 $_tk_phone = trim((string) setting('outreach_phone', ''));
 $_tk_plans = [];
@@ -96,7 +98,7 @@ body.tk-open .tk-nudge { display: none; }
 </div>
 <div class="tk" id="tk" role="dialog" aria-label="Talk to us" aria-hidden="true"
   data-action="<?= e(base_path() . '/talk') ?>" data-slots="<?= e(base_path() . '/talk/slots') ?>" data-csrf="<?= e(csrf_token()) ?>"
-  data-signup="<?= e(base_path() . '/signup?src=chat') ?>" data-book="<?= $_tk_book ? e(talk_url('chat')) : '' ?>" data-meet="<?= e(meet_mode()) ?>">
+  data-signup="<?= e(base_path() . '/signup?src=chat') ?>" data-book="<?= $_tk_book ? e(talk_url('chat')) : '' ?>" data-meet="<?= e(meet_mode()) ?>" data-conv="<?= e($_tk_conv) ?>">
   <div class="tk-head">
     <b>Questions? Talk to a person</b>
     <span>The <?= e($_tk_name) ?> team · pick a time or send a message</span>
@@ -239,6 +241,7 @@ body.tk-open .tk-nudge { display: none; }
       .then(function (d) {
         if (!d.ok) { err.textContent = d.error || 'Please try again.'; b.disabled = false; if (d.retaken) { say(d.error); pick(); } return; }
         f.remove(); say(d.message);
+        try { if (typeof gtag === 'function') { if (box.dataset.conv) gtag('event', 'conversion', { send_to: box.dataset.conv }); gtag('event', 'generate_lead', { method: 'chat_' + k }); } } catch (e) {}
         if (k !== 'book') chips([{ t: 'Or pick a time now', go: 'pick' }]);
       })
       .catch(function () { err.textContent = 'Could not send. Please check your connection and try again.'; b.disabled = false; });
