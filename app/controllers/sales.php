@@ -337,7 +337,6 @@ function platform_talk(): void
         }
         if ($d['email'] !== '' && meet_calendar() !== null) {
             try {
-                // fixed subject: the invite goes out from your own mailbox, so no visitor-typed text in it (the attendee shows who it is)
                 // who and which business in the title; the invite goes out from your own mailbox, so visitor text is cut to
                 // plain letters, digits and simple punctuation, without web addresses
                 $plain = fn(string $t, int $n) => trim(mb_substr(preg_replace('/\s+/', ' ', preg_replace('/(https?:|www\.|\S+\.(com|net|org|io|co|us|info|biz|ru|xyz)\S*)/i', '', preg_replace("/[^\\p{L}\\p{N} .,'&()-]/u", '', $t))), 0, $n));
