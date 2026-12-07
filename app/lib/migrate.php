@@ -2,7 +2,7 @@
 // Automatic database upgrades. Each request does one cheap version check; new
 // tables/columns are added once, so uploading a new zip is all an update needs.
 
-const SCHEMA_VERSION = 27;
+const SCHEMA_VERSION = 28;
 
 function setting(string $key, $default = null)
 {
@@ -119,6 +119,9 @@ function migrate(): void
         }
         if ($v < 27) {
             migration_27();
+        }
+        if ($v < 28) {
+            migration_28();
         }
         q("INSERT INTO settings (k, v) VALUES ('schema_version', ?) ON DUPLICATE KEY UPDATE v = VALUES(v)", [(string) SCHEMA_VERSION]);
     } finally {
@@ -606,5 +609,12 @@ function migration_27(): void
 {
     if (!column_exists('leads', 'call_at')) {
         q('ALTER TABLE leads ADD COLUMN call_at DATETIME NULL, ADD UNIQUE KEY ux_leads_call_at (call_at)');
+    }
+}
+
+function migration_28(): void
+{
+    if (!column_exists('leads', 'meet_event_id')) { // the Outlook meeting and Zoom meeting of a booked call (to cancel or move them)
+        q('ALTER TABLE leads ADD COLUMN meet_event_id VARCHAR(255) NULL, ADD COLUMN zoom_id VARCHAR(32) NULL');
     }
 }

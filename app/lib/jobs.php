@@ -19,6 +19,7 @@ function run_hourly_jobs(bool $forceReports = false, bool $forceScorecard = fals
         'hotlist'   => fn() => run_hot_leads(),
         'traffic'   => fn() => traffic_purge(),
         'subscribers' => fn() => run_subscribers(),
+        'meetings'  => fn() => meet_sync(true), // booked calls deleted or moved in Outlook
     ];
     $lines = [];
     $errors = 0;

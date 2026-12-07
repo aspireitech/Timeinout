@@ -769,7 +769,7 @@ function lead_inbox(): string
 }
 
 /** Sends the lead to the sales inbox as a formatted HTML email. */
-function lead_notify(array $d, array $attachments = []): bool
+function lead_notify(array $d, array $attachments = [], array $alsoTo = []): bool
 {
     $rows = [
         'Name' => $d['name'], 'Email' => '<a href="mailto:' . e($d['email']) . '">' . e($d['email']) . '</a>', 'Organization' => e($d['company']),
@@ -791,13 +791,13 @@ function lead_notify(array $d, array $attachments = []): bool
     $html = '<div style="background:#f3f4fa;padding:28px 12px;font-family:Arial,Helvetica,sans-serif">'
         . '<div style="max-width:560px;margin:auto;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 8px 30px rgba(22,27,54,.08)">'
         . '<div style="background:#5B4CE0;color:#fff;padding:22px 24px"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8">New lead</div>'
-        . '<div style="font-size:22px;font-weight:700;margin-top:4px">' . e($d['company']) . '</div>'
+        . '<div style="font-size:22px;font-weight:700;margin-top:4px">' . e($d['company'] === '(not given)' ? $d['name'] : $d['company']) . '</div>'
         . '<div style="display:inline-block;margin-top:10px;background:rgba(255,255,255,.18);border-radius:999px;padding:5px 12px;font-size:13px">'
         . e(industry($d['industry'])['name']) . ' · ' . e(EMPLOYEE_RANGES[$d['employees']] ?? '') . ' people</div></div>'
         . '<div style="padding:18px 22px"><table style="width:100%;border-collapse:collapse">' . $tr . '</table>' . $msg
         . '<p style="margin:20px 0 4px;color:#6b7090;font-size:12px">Requested ' . gmdate('M j, Y H:i') . ' UTC · see all leads in the provider console.</p></div></div></div>';
     $subject = !empty($d['subject']) ? (string) $d['subject'] : 'Leads: ' . $d['company'] . ' — ' . $d['name'] . ' (' . (EMPLOYEE_RANGES[$d['employees']] ?? '') . ')';
-    return send_mail([lead_inbox()], $subject, $html, $attachments, 'contact', alert_copies());
+    return send_mail(array_values(array_unique(array_merge([lead_inbox()], $alsoTo))), $subject, $html, $attachments, 'contact', alert_copies());
 }
 
 function super_leads(): void
@@ -823,6 +823,11 @@ function super_lead_update(int $id): void
 {
     require_super();
     $l = row('SELECT * FROM leads WHERE id = ?', [$id]);
+    if ($l && input('cancel_call') === '1' && !empty($l['call_at'])) {
+        meet_cancel_lead($l, 'cancelled in /super', true);
+        flash('success', 'Call cancelled: the time is open again' . (!empty($l['meet_event_id']) ? ', Outlook told ' . $l['email'] : '') . (!empty($l['zoom_id']) ? ', the Zoom meeting is deleted' : '') . '.');
+        redirect(base_path() . '/super/leads' . (input('back') !== '' ? '?status=' . urlencode((string) input('back')) : ''));
+    }
     if ($l) {
         $new = ['status' => isset(LEAD_STATUSES[(string) input('status')]) ? (string) input('status') : $l['status'],
                 'notes' => mb_substr(trim((string) input('notes')), 0, 3000) ?: null];

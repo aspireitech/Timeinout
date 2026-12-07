@@ -186,3 +186,114 @@ function meet_create_event(string $startUtc, int $minutes, string $subject, stri
     @unlink(APP_DIR . '/sessions/cal_busy.json');
     return (string) $d['id'];
 }
+
+/** Deletes a Zoom meeting (cancelled call). Missing meetings count as deleted. */
+function zoom_delete_meeting(string $id): void
+{
+    [$code, $d] = zoom_http('DELETE', rtrim(cfg('zoom')['api_url'] ?? 'https://api.zoom.us', '/') . '/v2/meetings/' . rawurlencode($id),
+        ['Authorization: Bearer ' . zoom_token()]);
+    if (!in_array($code, [200, 204, 404], true)) {
+        throw new RuntimeException('Zoom meeting not deleted: ' . ($d['message'] ?? "HTTP $code"));
+    }
+}
+
+/** Moves a Zoom meeting to a new start time (the call was moved in Outlook). */
+function zoom_move_meeting(string $id, string $startUtc): void
+{
+    [$code, $d] = zoom_http('PATCH', rtrim(cfg('zoom')['api_url'] ?? 'https://api.zoom.us', '/') . '/v2/meetings/' . rawurlencode($id),
+        ['Authorization: Bearer ' . zoom_token(), 'Content-Type: application/json'],
+        json_encode(['start_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($startUtc . ' UTC')), 'timezone' => 'UTC']));
+    if (!in_array($code, [200, 204], true)) {
+        throw new RuntimeException('Zoom meeting not moved: ' . ($d['message'] ?? "HTTP $code"));
+    }
+}
+
+/**
+ * Cancels a booked call: the Outlook meeting (Outlook tells the visitor) when $cancelOutlook, the Zoom meeting, and frees
+ * the time in the picker. $why is noted on the lead.
+ */
+function meet_cancel_lead(array $l, string $why, bool $cancelOutlook): void
+{
+    $notes = [];
+    if ($cancelOutlook && !empty($l['meet_event_id']) && meet_calendar() !== null) {
+        try {
+            [$code, $d] = graph_http('POST', graph_api() . '/users/' . rawurlencode((string) meet_calendar()) . '/events/' . rawurlencode((string) $l['meet_event_id']) . '/cancel',
+                ['Authorization: Bearer ' . graph_token(), 'Content-Type: application/json'], json_encode(['comment' => 'Sorry, we need to cancel this call. Pick a new time at ' . scheme() . '://' . cfg('base_domain') . base_path() . '/hello']));
+            $notes[] = in_array($code, [202, 404], true) ? 'Outlook meeting cancelled (visitor told)' : 'Outlook meeting NOT cancelled: HTTP ' . $code . ' ' . ($d['error']['message'] ?? '');
+        } catch (Throwable $e) {
+            $notes[] = 'Outlook meeting NOT cancelled: ' . $e->getMessage();
+        }
+    }
+    if (!empty($l['zoom_id']) && zoom_ready()) {
+        try {
+            zoom_delete_meeting((string) $l['zoom_id']);
+            $notes[] = 'Zoom meeting deleted';
+        } catch (Throwable $e) {
+            $notes[] = 'Zoom meeting NOT deleted: ' . $e->getMessage();
+        }
+    }
+    update('leads', ['call_at' => null, 'meet_event_id' => null, 'zoom_id' => null,
+        'message' => mb_substr($l['message'] . "\nCancelled " . gmdate('M j H:i') . ' UTC (' . $why . ')' . ($notes ? ': ' . implode('; ', $notes) : '') . '; the time is open again.', 0, 4000)],
+        'id = ?', [$l['id']]);
+    $GLOBALS['audit_system'] = true;
+    audit('Booked call cancelled', $l['company'] . ' — ' . $l['name'], true, $why);
+}
+
+/**
+ * Keeps bookings in step with your Outlook calendar: a call deleted or cancelled there is cancelled here too (Zoom meeting
+ * deleted, time open again in the picker); a call moved there moves here (and on Zoom). Runs at most every 2 minutes from
+ * the picker, and from the hourly job ($force).
+ */
+function meet_sync(bool $force = false): array
+{
+    if (meet_calendar() === null) {
+        return [];
+    }
+    if (!$force && (int) setting('meet_sync_at', '0') > time() - 120) {
+        return [];
+    }
+    setting_set('meet_sync_at', (string) time());
+    $lines = [];
+    try {
+        $list = rows("SELECT * FROM leads WHERE call_at >= ? AND meet_event_id IS NOT NULL AND meet_event_id <> '' ORDER BY call_at LIMIT 50", [gmdate('Y-m-d H:i:s', time() - 3600)]);
+    } catch (Throwable $e) {
+        return []; // before migration 28
+    }
+    foreach ($list as $l) {
+        try {
+            [$code, $d] = graph_http('GET', graph_api() . '/users/' . rawurlencode((string) meet_calendar()) . '/events/' . rawurlencode((string) $l['meet_event_id'])
+                . '?$select=isCancelled,start', ['Authorization: Bearer ' . graph_token(), 'Prefer: outlook.timezone="UTC"'], '');
+        } catch (Throwable $e) {
+            $lines[] = 'Calendar check failed: ' . $e->getMessage();
+            break;
+        }
+        if ($code === 404 || ($code === 200 && !empty($d['isCancelled']))) {
+            meet_cancel_lead($l, 'deleted in Outlook', false);
+            $lines[] = 'Call with ' . $l['name'] . ' was deleted in Outlook: cancelled here, time open again.';
+            continue;
+        }
+        if ($code !== 200 || empty($d['start']['dateTime'])) {
+            $lines[] = 'Calendar check: HTTP ' . $code . ' ' . ($d['error']['message'] ?? '');
+            break;
+        }
+        $start = gmdate('Y-m-d H:i:s', strtotime(substr((string) $d['start']['dateTime'], 0, 19) . ' UTC'));
+        if ($start !== $l['call_at']) {
+            $zoomNote = '';
+            if (!empty($l['zoom_id']) && zoom_ready()) {
+                try {
+                    zoom_move_meeting((string) $l['zoom_id'], $start);
+                } catch (Throwable $e) {
+                    $zoomNote = ' (Zoom NOT moved: ' . $e->getMessage() . ')';
+                }
+            }
+            $msg = mb_substr($l['message'] . "\nMoved in Outlook to " . (new DateTime($start . ' UTC'))->setTimezone(outreach_tz())->format('D, M j, g:i A T') . $zoomNote, 0, 4000);
+            try {
+                update('leads', ['call_at' => $start, 'message' => $msg], 'id = ?', [$l['id']]);
+            } catch (Throwable $e) { // that half hour is already booked: the Outlook meeting still blocks it
+                update('leads', ['call_at' => null, 'message' => $msg], 'id = ?', [$l['id']]);
+            }
+            $lines[] = 'Call with ' . $l['name'] . ' moved in Outlook to ' . $start . ' UTC.';
+        }
+    }
+    return $lines;
+}

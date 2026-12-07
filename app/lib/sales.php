@@ -472,6 +472,11 @@ function call_hours(): array
  */
 function call_slots(bool $fresh = false): array
 {
+    try {
+        meet_sync(); // calls deleted or moved in Outlook free or move their time first (at most every 2 minutes)
+    } catch (Throwable $e) {
+        error_log('Calendar sync: ' . $e->getMessage());
+    }
     [$from, $to, $days] = call_hours();
     $tz = outreach_tz();
     $utc = new DateTimeZone('UTC');
@@ -506,17 +511,17 @@ function call_slots(bool $fresh = false): array
 }
 
 /** A calendar invite (.ics) for a booked call: [filename, mime, bytes] for send_mail(). */
-function call_ics(string $startUtc, string $title, string $description, string $uid, string $location = ''): array
+function call_ics(string $startUtc, string $title, string $description, string $uid, string $location = '', string $attendee = ''): array
 {
     $esc = fn($t) => str_replace(["\\", ';', ',', "\r", "\n"], ['\\\\', '\;', '\,', '', '\n'], $t);
     $st = gmdate('Ymd\THis\Z', strtotime($startUtc . ' UTC'));
     $en = gmdate('Ymd\THis\Z', strtotime($startUtc . ' UTC') + 1800);
     $org = contact_email();
-    $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//" . $esc(cfg('app_name')) . "//Call//EN\r\nMETHOD:PUBLISH\r\nBEGIN:VEVENT\r\n"
+    $ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//" . $esc(cfg('app_name')) . "//Call//EN\r\nMETHOD:" . ($attendee !== '' ? 'REQUEST' : 'PUBLISH') . "\r\nBEGIN:VEVENT\r\n"
         . 'UID:' . $uid . '@' . cfg('base_domain') . "\r\nDTSTAMP:" . gmdate('Ymd\THis\Z') . "\r\nDTSTART:$st\r\nDTEND:$en\r\n"
-        . 'SUMMARY:' . $esc($title) . "\r\nDESCRIPTION:" . $esc($description) . ($location !== '' ? "\r\nLOCATION:" . $esc($location) : '') . "\r\nORGANIZER;CN=" . $esc(cfg('app_name')) . ":mailto:$org\r\n"
+        . 'SUMMARY:' . $esc($title) . "\r\nDESCRIPTION:" . $esc($description) . ($location !== '' ? "\r\nLOCATION:" . $esc($location) : '') . "\r\nORGANIZER;CN=" . $esc(cfg('app_name')) . ":mailto:$org\r\n" . ($attendee !== '' ? "ATTENDEE;ROLE=REQ-PARTICIPANT;PARTSTAT=NEEDS-ACTION;RSVP=TRUE:mailto:$attendee\r\nSEQUENCE:0\r\nSTATUS:CONFIRMED\r\n" : '')
         . "BEGIN:VALARM\r\nTRIGGER:-PT15M\r\nACTION:DISPLAY\r\nDESCRIPTION:" . $esc($title) . "\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
-    return ['call.ics', 'text/calendar', $ics];
+    return ['call.ics', 'text/calendar' . ($attendee !== '' ? '; method=REQUEST' : ''), $ics];
 }
 
 

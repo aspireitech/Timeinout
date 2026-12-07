@@ -27,6 +27,12 @@
             <textarea name="notes" rows="2" placeholder="Notes"><?= e((string) $l['notes']) ?></textarea>
             <button class="btn btn-sm">Save</button>
           </form>
+          <?php if (!empty($l['call_at']) && strtotime($l['call_at'] . ' UTC') > time()): ?>
+            <form method="post" action="<?= e(base_path() . '/super/leads/' . $l['id']) ?>" data-confirm="Cancel this call? The time opens again<?= !empty($l['meet_event_id']) ? ', Outlook tells the visitor' : '' ?><?= !empty($l['zoom_id']) ? ' and the Zoom meeting is deleted' : '' ?>.">
+              <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($status) ?>"><input type="hidden" name="cancel_call" value="1">
+              <button class="btn btn-sm btn-ghost" style="margin-top:6px">Cancel this call (<?= e((new DateTime($l['call_at'] . ' UTC'))->setTimezone(outreach_tz())->format('M j, g:i A')) ?>)</button>
+            </form>
+          <?php endif; ?>
         </td>
       </tr>
     <?php endforeach; ?>

@@ -219,7 +219,11 @@ function platform_hello(): void
             $lead = ['name' => $d['name'], 'email' => $d['email'] ?: ($p['email'] ?? ''), 'company' => $d['company'], 'phone' => $d['phone'],
                 'industry' => $industry, 'employees' => '', 'message' => 'Call-back request · best time: ' . $times[$d['time']] . ($p ? ' · from outreach email ' . strtoupper((string) $p['variant']) : '')];
             $id = insert('leads', $lead + ['status' => 'new', 'ip' => client_ip(), 'source' => 'outreach', 'created_at' => gmdate('Y-m-d H:i:s')]);
-            $ok = lead_notify($lead + ['source' => 'outreach (call-back)']);
+            if ($at && $eventId === '' && meet_calendar() !== null) { // Outlook not reachable: a meeting request (Accept adds it) to your calendar mailbox
+        $ics[0] = call_ics($slot, 'Call: ' . $lead['company'] . ' — ' . $d['name'], ($join !== '' ? 'Zoom: ' . $join . "\n" : '') . 'Phone: ' . $d['phone']
+            . ($d['email'] !== '' ? ' · ' . $d['email'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : ''), 'call-' . $id, $join, (string) meet_calendar());
+    }
+    $ok = lead_notify($lead + ['source' => 'outreach (call-back)']);
             update('leads', ['emailed' => $ok ? 1 : 0], 'id = ?', [$id]);
             if ($p && in_array($p['status'], ['new', 'active', 'done', 'replied'], true)) {
                 update('prospects', ['status' => 'demo', 'next_at' => null], 'id = ?', [$p['id']]);
@@ -317,12 +321,14 @@ function platform_talk(): void
     // A booked call: a Zoom meeting (when on) and a real Outlook meeting in your calendar with the visitor invited (when a
     // calendar mailbox is set). If either fails, the booking still stands and the .ics emails below carry it.
     $join = '';
+    $zoomId = '';
     $eventId = '';
     if ($at) {
         $topic = 'ClockInOut call: ' . $lead['company'] . ' (' . $d['name'] . ')';
         if ($zoom) {
             try {
-                $join = zoom_create_meeting($topic, $slot, 30, 'Call with ' . $d['name'] . ', ' . $lead['company'] . '. Phone: ' . $d['phone'])['join_url'];
+                $zm = zoom_create_meeting($topic, $slot, 30, 'Call with ' . $d['name'] . ', ' . $lead['company'] . '. Phone: ' . $d['phone']);
+                [$join, $zoomId] = [$zm['join_url'], $zm['id']];
             } catch (Throwable $e) {
                 error_log('Zoom: ' . $e->getMessage());
                 setting_set('meet_zoom_error', mb_substr(gmdate('Y-m-d H:i') . ' UTC: ' . $e->getMessage(), 0, 300));
@@ -340,14 +346,15 @@ function platform_talk(): void
         }
         if ($join !== '' || $eventId !== '') {
             $lead['message'] .= ($join !== '' ? "\nZoom: " . $join : '') . ($eventId !== '' ? "\nIn your Outlook calendar (" . meet_calendar() . '), invite sent to ' . $d['email'] : '');
-            update('leads', ['message' => $lead['message']], 'id = ?', [$id]);
+            update('leads', ['message' => $lead['message'], 'meet_event_id' => $eventId ?: null, 'zoom_id' => $zoomId ?: null], 'id = ?', [$id]);
         }
     }
     // Your email; with the .ics only when the call is not already in your Outlook calendar
     $ics = $at ? [call_ics($slot, 'Call: ' . $lead['company'] . ' — ' . $d['name'], ($join !== '' ? 'Zoom: ' . $join . "\n" : '') . 'Phone: ' . $d['phone']
         . ($d['email'] !== '' ? ' · ' . $d['email'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : ''), 'call-' . $id, $join)] : [];
     $ok = lead_notify($lead + ['source' => 'website chat' . ($kind === 'book' ? ' (booked call' . ($join !== '' ? ', Zoom' : '') . ')' : ($kind === 'call' ? ' (call-back)' : '')),
-        'subject' => $at ? 'Call booked: ' . $mine . ' — ' . $lead['company'] . ' (' . $d['name'] . ')' : null], $eventId !== '' ? [] : $ics);
+        'subject' => $at ? 'Call booked: ' . $mine . ' — ' . ($d['company'] !== '' ? $lead['company'] . ' (' . $d['name'] . ')' : $d['name']) : null],
+        $eventId !== '' ? [] : $ics, $at && $eventId === '' && meet_calendar() !== null ? [(string) meet_calendar()] : []);
     update('leads', ['emailed' => $ok ? 1 : 0], 'id = ?', [$id]);
     if ($at && $d['email'] !== '' && $eventId === '') { // no Outlook invite went out: our own confirmation with the .ics
         $ics2 = [call_ics($slot, 'Call with ' . cfg('app_name'), $join !== '' ? 'Join on Zoom: ' . $join : 'We call you at ' . $d['phone'], 'call-' . $id, $join)];
