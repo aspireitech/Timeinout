@@ -7,6 +7,7 @@ const SHARE_LINKS = ['linkedin' => 'linkedin', 'facebook' => 'facebook', 'email'
 
 const CAMPAIGNS = [
     'schools' => [
+        'seo_title' => 'School & Daycare Sign-In and Sign-Out App',
         'nav' => 'Schools & daycares', 'industry' => 'school', 'color' => '#B66A00', 'bg' => '#FFF1DC',
         'eyebrow' => 'For schools, daycares & after-school programs',
         'title' => 'Every pickup, <span class="tick">safely signed out.</span>',
@@ -23,6 +24,7 @@ const CAMPAIGNS = [
         ],
     ],
     'tutoring' => [
+        'seo_title' => 'Tutoring Center Attendance & Check-In App',
         'nav' => 'Tutoring & learning centers', 'industry' => 'tutoring', 'color' => '#C2421E', 'bg' => '#FFE9E2',
         'eyebrow' => 'For tutoring and learning centers',
         'title' => 'Know who is in class <span class="tick">right now.</span>',
@@ -39,6 +41,7 @@ const CAMPAIGNS = [
         ],
     ],
     'offices' => [
+        'seo_title' => 'Employee Clock In and Out App for Small Offices',
         'nav' => 'Offices & teams', 'industry' => 'office', 'color' => '#5B4CE0', 'bg' => '#EEEBFD',
         'eyebrow' => 'For offices, agencies and small businesses',
         'title' => 'Ditch the punch card. <span class="tick">Keep the hours.</span>',
@@ -55,6 +58,7 @@ const CAMPAIGNS = [
         ],
     ],
     'healthcare' => [
+        'seo_title' => 'Clinic Staff Time Clock & Visitor Sign-In App',
         'nav' => 'Clinics & care homes', 'industry' => 'clinic', 'color' => '#0E8A66', 'bg' => '#E3F7F0',
         'eyebrow' => 'For clinics, care homes and home-care teams',
         'title' => 'Shifts and visitors, <span class="tick">accounted for.</span>',
@@ -71,6 +75,7 @@ const CAMPAIGNS = [
         ],
     ],
     'gyms' => [
+        'seo_title' => 'Gym Check-In & Member Sign-In App',
         'nav' => 'Gyms & studios', 'industry' => 'gym', 'color' => '#5B4CE0', 'bg' => '#EEEBFD',
         'eyebrow' => 'For gyms, studios and clubs',
         'title' => 'Members in, <span class="tick">no queue.</span>',
@@ -87,6 +92,7 @@ const CAMPAIGNS = [
         ],
     ],
     'construction' => [
+        'seo_title' => 'Construction Site Sign-In & Crew Clock In App',
         'nav' => 'Construction & field crews', 'industry' => 'construction', 'color' => '#C2421E', 'bg' => '#FFE9E2',
         'eyebrow' => 'For construction sites, warehouses and field crews',
         'title' => 'Who is on site, <span class="tick">to the minute.</span>',
@@ -103,6 +109,7 @@ const CAMPAIGNS = [
         ],
     ],
     'dental' => [
+        'seo_title' => 'Dental Office Time Clock & Visitor Log',
         'nav' => 'Dental offices', 'industry' => 'clinic', 'color' => '#0E8A66', 'bg' => '#E3F7F0',
         'eyebrow' => 'For dental offices and specialty practices',
         'title' => 'Team hours, <span class="tick">without the paper.</span>',
@@ -119,6 +126,7 @@ const CAMPAIGNS = [
         ],
     ],
     'retail' => [
+        'seo_title' => 'Restaurant & Retail Employee Time Clock App',
         'nav' => 'Retail stores & restaurants', 'industry' => 'retail', 'color' => '#C2421E', 'bg' => '#FFE9E2',
         'eyebrow' => 'For retail stores, restaurants and cafés',
         'title' => 'Shift hours, <span class="tick">not punch cards.</span>',
