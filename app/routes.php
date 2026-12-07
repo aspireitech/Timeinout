@@ -70,6 +70,7 @@ function platform_routes(string $path): void
         ['GET',      '/whats-new',           'platform_whats_new'],
         ['GET',      '/status',              'platform_status'],
         ['GET',      '/pulse',               'platform_pulse'],
+        ['GET',      '/pulse.json',          'platform_pulse_json'],
         ['GET',      '/status.json',         'platform_status_json'],
         ['GET',      '/sitemap.xml',         'seo_sitemap'],
         ['GET|POST', '/report-activity',     'platform_report_activity'],

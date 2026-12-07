@@ -405,10 +405,17 @@ function talk_invite_html(array $d, string $first, string $theirs, string $join,
  * /pulse?k=<secret>: the owner's private, read-only dashboard (no sign-in, for a phone bookmark). The secret is a long random
  * value made in /super → Settings and can be replaced there at any time; a wrong or missing key gets a plain 404.
  */
-function platform_pulse(): void
+/** /pulse.json: the same private dashboard as numbers only (no personal details), same secret. */
+function platform_pulse_json(): void
+{
+    platform_pulse(true);
+}
+
+function platform_pulse(bool $json = false): void
 {
     $key = (string) setting('pulse_key', '');
-    $sent = (string) input('k');
+    // The secret comes in the link (?k=) or, for /pulse.json, in an X-Pulse-Key header (so it never sits in a URL or log)
+    $sent = (string) ($_SERVER['HTTP_X_PULSE_KEY'] ?? input('k'));
     if (strlen($key) < 32 || !hash_equals($key, $sent)) {
         usleep(250000);
         http_response_code(404);
@@ -418,6 +425,18 @@ function platform_pulse(): void
     header('Cache-Control: no-store');
     header('X-Robots-Tag: noindex, nofollow');
     header('Referrer-Policy: no-referrer'); // the secret link is never sent to other sites
+    if ($json) {
+        // Numbers only, for monitoring by a script or an assistant: no names, emails or phone numbers
+        $d = pulse_data();
+        unset($d['people']);
+        $since = gmdate('Y-m-d H:i:s', time() - 30 * 86400);
+        $web30 = traffic_report($since, gmdate('Y-m-d H:i:s', time() + 60));
+        $d['web_30d'] = ['visits' => $web30['visits'], 'demos' => $web30['demos'], 'signups' => $web30['signups'], 'mobile' => $web30['mobile'], 'by_source' => $web30['by_source']];
+        $d['leads_30d'] = array_map(fn($r) => ['day' => $r['d'], 'source' => $r['source'], 'n' => (int) $r['n']],
+            rows('SELECT DATE(created_at) d, COALESCE(source, \'\') source, COUNT(*) n FROM leads WHERE created_at >= ? GROUP BY d, source ORDER BY d', [$since]));
+        header('Content-Type: application/json; charset=utf-8');
+        exit(json_encode($d, JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT));
+    }
     view('platform/pulse', ['d' => pulse_data()]);
 }
 
