@@ -27,6 +27,10 @@
             <textarea name="notes" rows="2" placeholder="Notes"><?= e((string) $l['notes']) ?></textarea>
             <button class="btn btn-sm">Save</button>
           </form>
+          <form method="post" action="<?= e(base_path() . '/super/leads/' . $l['id']) ?>" data-confirm="Delete this lead (<?= e($l['name']) ?>) for good?<?= !empty($l['call_at']) && strtotime($l['call_at'] . ' UTC') > time() ? ' Its booked call is cancelled and the time opens again.' : '' ?>">
+            <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($status) ?>"><input type="hidden" name="delete_lead" value="1">
+            <button class="btn btn-sm btn-ghost" style="margin-top:6px;color:#B42318">Delete lead</button>
+          </form>
           <?php if (!empty($l['call_at']) && strtotime($l['call_at'] . ' UTC') > time()): ?>
             <form method="post" action="<?= e(base_path() . '/super/leads/' . $l['id']) ?>" data-confirm="Cancel this call? The time opens again<?= !empty($l['meet_event_id']) ? ', Outlook tells the visitor' : '' ?><?= !empty($l['zoom_id']) ? ' and the Zoom meeting is deleted' : '' ?>.">
               <?= csrf_field() ?><input type="hidden" name="back" value="<?= e($status) ?>"><input type="hidden" name="cancel_call" value="1">

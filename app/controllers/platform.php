@@ -823,6 +823,15 @@ function super_lead_update(int $id): void
 {
     require_super();
     $l = row('SELECT * FROM leads WHERE id = ?', [$id]);
+    if ($l && input('delete_lead') === '1') { // test or spam leads; a booked call is cancelled first (Zoom deleted, time freed)
+        if (!empty($l['call_at']) && strtotime($l['call_at'] . ' UTC') > time()) {
+            meet_cancel_lead($l, 'lead deleted in /super', true);
+        }
+        q('DELETE FROM leads WHERE id = ?', [$id]);
+        audit_note('Deleted lead', $l['company'] . ' — ' . $l['name'] . ' <' . $l['email'] . '>');
+        flash('success', 'Lead deleted: ' . $l['name'] . '.');
+        redirect(base_path() . '/super/leads' . (input('back') !== '' ? '?status=' . urlencode((string) input('back')) : ''));
+    }
     if ($l && input('cancel_call') === '1' && !empty($l['call_at'])) {
         meet_cancel_lead($l, 'cancelled in /super', true);
         flash('success', 'Call cancelled: the time is open again' . (!empty($l['meet_event_id']) ? ', Outlook told ' . $l['email'] : '') . (!empty($l['zoom_id']) ? ', the Zoom meeting is deleted' : '') . '.');
