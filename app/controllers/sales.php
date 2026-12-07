@@ -300,7 +300,8 @@ function platform_talk(): void
     $vtz = new DateTimeZone(valid_tz($vtz) ? $vtz : outreach_tz()->getName());
     $at = $slot !== '' ? new DateTime($slot, new DateTimeZone('UTC')) : null;
     $mine = $at ? (clone $at)->setTimezone(outreach_tz())->format('D, M j, g:i A T') : '';
-    $theirs = $at ? (clone $at)->setTimezone($vtz)->format('l, F j \a\t g:i A') . ' (' . str_replace('_', ' ', $vtz->getName()) . ')' : '';
+    $abbr = $at ? (clone $at)->setTimezone($vtz)->format('T') : '';
+    $theirs = $at ? (clone $at)->setTimezone($vtz)->format('l, F j \a\t g:i A') . ' ' . (preg_match('/^[A-Z]{2,5}$/', $abbr) ? $abbr : '(' . str_replace('_', ' ', $vtz->getName()) . ')') : '';
     $what = match ($kind) {
         'book' => 'Call booked from the website: ' . $mine . ' (visitor: ' . $theirs . ')',
         'call' => 'Call-back request from the website chat · best time: ' . $times[$d['time']],
@@ -337,7 +338,12 @@ function platform_talk(): void
         if ($d['email'] !== '' && meet_calendar() !== null) {
             try {
                 // fixed subject: the invite goes out from your own mailbox, so no visitor-typed text in it (the attendee shows who it is)
-                $eventId = meet_create_event($slot, 30, cfg('app_name') . ' call (10 minutes)', talk_invite_html($d, $first, $theirs, $join), $d['email'], $d['name'],
+                // who and which business in the title; the invite goes out from your own mailbox, so visitor text is cut to
+                // plain letters, digits and simple punctuation, without web addresses
+                $plain = fn(string $t, int $n) => trim(mb_substr(preg_replace('/\s+/', ' ', preg_replace('/(https?:|www\.|\S+\.(com|net|org|io|co|us|info|biz|ru|xyz)\S*)/i', '', preg_replace("/[^\\p{L}\\p{N} .,'&()-]/u", '', $t))), 0, $n));
+                $who = $plain($d['name'], 40);
+                $biz = $d['company'] !== '' ? $plain($d['company'], 50) : '';
+                $eventId = meet_create_event($slot, 30, cfg('app_name') . ' demo: ' . ($who !== '' ? $who : 'website visitor') . ($biz !== '' ? ' · ' . $biz : ''), talk_invite_html($d, $first, $theirs, $join), $d['email'], $d['name'],
                     $join !== '' ? $join : 'Phone call: we call ' . $d['phone'], 'call-' . $id);
             } catch (Throwable $e) {
                 error_log('Calendar: ' . $e->getMessage());
@@ -353,7 +359,7 @@ function platform_talk(): void
     $ics = $at ? [call_ics($slot, 'Call: ' . $lead['company'] . ' — ' . $d['name'], ($join !== '' ? 'Zoom: ' . $join . "\n" : '') . 'Phone: ' . $d['phone']
         . ($d['email'] !== '' ? ' · ' . $d['email'] : '') . ($d['message'] !== '' ? "\n\n" . $d['message'] : ''), 'call-' . $id, $join)] : [];
     $ok = lead_notify($lead + ['source' => 'website chat' . ($kind === 'book' ? ' (booked call' . ($join !== '' ? ', Zoom' : '') . ')' : ($kind === 'call' ? ' (call-back)' : '')),
-        'subject' => $at ? 'Call booked: ' . $mine . ' — ' . ($d['company'] !== '' ? $lead['company'] . ' (' . $d['name'] . ')' : $d['name']) : null],
+        'subject' => $at ? 'Call booked' . ($eventId !== '' ? ' (already in your calendar)' : '') . ': ' . $mine . ' — ' . ($d['company'] !== '' ? $lead['company'] . ' (' . $d['name'] . ')' : $d['name']) : null],
         $eventId !== '' ? [] : $ics, $at && $eventId === '' && meet_calendar() !== null ? [(string) meet_calendar()] : []);
     update('leads', ['emailed' => $ok ? 1 : 0], 'id = ?', [$id]);
     if ($at && $d['email'] !== '' && $eventId === '') { // no Outlook invite went out: our own confirmation with the .ics
@@ -382,11 +388,13 @@ function talk_invite_html(array $d, string $first, string $theirs, string $join,
     $site = scheme() . '://' . cfg('base_domain') . base_path();
     $phone = trim((string) setting('outreach_phone', ''));
     $how = $join !== ''
-        ? 'We meet on <b>Zoom</b> on <b>' . e($theirs) . '</b>: <a href="' . e($join) . '" style="color:#5B4CE0;font-weight:bold">join the Zoom call</a>. '
+        ? 'We meet on <b>Zoom</b> on <b>' . e($theirs) . '</b>.</p>'
+          . '<p style="margin:18px 0"><a href="' . e($join) . '" style="display:inline-block;background:#2D8CFF;color:#ffffff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:8px">Join the Zoom call</a></p>'
+          . '<p style="font-size:13px;color:#555">Or open this link: <a href="' . e($join) . '" style="color:#2D8CFF">' . e($join) . '</a><br>'
           . 'No Zoom account needed; you can join from a computer or phone. If Zoom gives you trouble, we call you at <b>' . e($d['phone']) . '</b>.'
         : 'We will call you at <b>' . e($d['phone']) . '</b> on <b>' . e($theirs) . '</b>.';
     return '<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#1F2340;max-width:560px">'
-        . '<p>Hi ' . e($first) . ',</p><p>Thanks for booking a call with ' . $app . '. ' . $how . '</p>'
+        . '<p>Hi ' . e($first) . ',</p><p>Thanks for booking a free demo with ' . $app . '. ' . $how . '</p>'
         . '<p>It takes about 10 minutes: we show you how it works with your own kind of place and answer your questions.</p>'
         . '<p>' . ($attached ? 'The invite is attached so it lands in your calendar. ' : '') . 'Need another time? Just reply to this email.</p>'
         . '<p>Before the call, here is the <a href="' . e($site . '/#video') . '" style="color:#5B4CE0">40-second demo video</a>.</p>'

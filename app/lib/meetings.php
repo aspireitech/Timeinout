@@ -79,7 +79,7 @@ function zoom_create_meeting(string $topic, string $startUtc, int $minutes, stri
 {
     [$code, $d] = zoom_http('POST', rtrim(cfg('zoom')['api_url'] ?? 'https://api.zoom.us', '/') . '/v2/users/' . rawurlencode(zoom_user()) . '/meetings',
         ['Authorization: Bearer ' . zoom_token(), 'Content-Type: application/json'], json_encode([
-            'topic' => mb_substr($topic, 0, 200), 'type' => 2, 'duration' => $minutes, 'timezone' => 'UTC',
+            'topic' => mb_substr($topic, 0, 200), 'type' => 2, 'duration' => $minutes, 'timezone' => outreach_tz()->getName(),
             'start_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($startUtc . ' UTC')), 'agenda' => mb_substr($agenda, 0, 1900),
             'settings' => ['join_before_host' => false, 'waiting_room' => true, 'host_video' => true, 'participant_video' => true,
                 'mute_upon_entry' => false, 'approval_type' => 2, 'meeting_invitees' => []],
@@ -88,6 +88,24 @@ function zoom_create_meeting(string $topic, string $startUtc, int $minutes, stri
         throw new RuntimeException('Zoom meeting not created: ' . ($d['message'] ?? "HTTP $code"));
     }
     return ['id' => (string) $d['id'], 'join_url' => (string) $d['join_url'], 'password' => (string) ($d['password'] ?? '')];
+}
+
+/** A timestamp as local wall-clock time in your time zone, for Outlook ('Y-m-d\TH:i:s'). */
+function meet_local(int $ts): string
+{
+    $tz = windows_tz(outreach_tz()->getName()) === 'UTC' ? new DateTimeZone('UTC') : outreach_tz();
+    return (new DateTime('@' . $ts))->setTimezone($tz)->format('Y-m-d\TH:i:s');
+}
+
+/** Outlook (Windows) time-zone name for a US IANA zone; unknown zones fall back to UTC. */
+function windows_tz(string $iana): string
+{
+    return [
+        'America/New_York' => 'Eastern Standard Time', 'America/Detroit' => 'Eastern Standard Time', 'America/Indiana/Indianapolis' => 'US Eastern Standard Time',
+        'America/Chicago' => 'Central Standard Time', 'America/Denver' => 'Mountain Standard Time', 'America/Boise' => 'Mountain Standard Time',
+        'America/Phoenix' => 'US Mountain Standard Time', 'America/Los_Angeles' => 'Pacific Standard Time', 'America/Anchorage' => 'Alaskan Standard Time',
+        'Pacific/Honolulu' => 'Hawaiian Standard Time', 'America/Puerto_Rico' => 'SA Western Standard Time', 'UTC' => 'UTC',
+    ][$iana] ?? 'UTC';
 }
 
 function graph_api(): string
@@ -166,8 +184,9 @@ function meet_create_event(string $startUtc, int $minutes, string $subject, stri
     $ev = [
         'subject' => mb_substr($subject, 0, 250),
         'body' => ['contentType' => 'HTML', 'content' => $html],
-        'start' => ['dateTime' => gmdate('Y-m-d\TH:i:s', $t), 'timeZone' => 'UTC'],
-        'end' => ['dateTime' => gmdate('Y-m-d\TH:i:s', $t + $minutes * 60), 'timeZone' => 'UTC'],
+        // in your own time zone (Outlook shows it as e.g. 9:00 AM Mountain Time; the visitor's calendar converts it to theirs)
+        'start' => ['dateTime' => meet_local($t), 'timeZone' => windows_tz(outreach_tz()->getName())],
+        'end' => ['dateTime' => meet_local($t + $minutes * 60), 'timeZone' => windows_tz(outreach_tz()->getName())],
         'location' => ['displayName' => mb_substr($location, 0, 250)],
         'attendees' => [['emailAddress' => ['address' => $toEmail, 'name' => $toName], 'type' => 'required']],
         'allowNewTimeProposals' => true, 'isReminderOn' => true, 'reminderMinutesBeforeStart' => 15,
@@ -202,7 +221,7 @@ function zoom_move_meeting(string $id, string $startUtc): void
 {
     [$code, $d] = zoom_http('PATCH', rtrim(cfg('zoom')['api_url'] ?? 'https://api.zoom.us', '/') . '/v2/meetings/' . rawurlencode($id),
         ['Authorization: Bearer ' . zoom_token(), 'Content-Type: application/json'],
-        json_encode(['start_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($startUtc . ' UTC')), 'timezone' => 'UTC']));
+        json_encode(['start_time' => gmdate('Y-m-d\TH:i:s\Z', strtotime($startUtc . ' UTC')), 'timezone' => outreach_tz()->getName()]));
     if (!in_array($code, [200, 204], true)) {
         throw new RuntimeException('Zoom meeting not moved: ' . ($d['message'] ?? "HTTP $code"));
     }

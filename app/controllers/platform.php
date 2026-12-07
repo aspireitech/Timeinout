@@ -787,7 +787,7 @@ function lead_notify(array $d, array $attachments = [], array $alsoTo = []): boo
     }
     $msg = $d['message'] !== '' ? '<div style="margin-top:18px;background:#f4f2ff;border-radius:18px;padding:16px 18px;color:#161b36;font-size:15px;line-height:1.5">'
         . '<div style="font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#5B4CE0;margin-bottom:6px">Message</div>'
-        . nl2br(e($d['message'])) . '</div>' : '';
+        . nl2br(preg_replace('#https://[a-z0-9.-]*\.zoom\.us/[^\s<>"\']+#i', '<a href="$0" style="color:#5B4CE0">$0</a>', e($d['message']))) . '</div>' : ''; // the Zoom link is clickable (only zoom.us links, so a link typed by a visitor stays plain text)
     $html = '<div style="background:#f3f4fa;padding:28px 12px;font-family:Arial,Helvetica,sans-serif">'
         . '<div style="max-width:560px;margin:auto;background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 8px 30px rgba(22,27,54,.08)">'
         . '<div style="background:#5B4CE0;color:#fff;padding:22px 24px"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.8">New lead</div>'
