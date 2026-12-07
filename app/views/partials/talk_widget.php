@@ -94,20 +94,21 @@ body.tk-open .tk-nudge { display: none; }
 </button>
 <div class="tk-nudge" id="tk-nudge" role="button" tabindex="0" aria-hidden="true">
   <button type="button" class="tk-nx" id="tk-nx" aria-label="Dismiss">&times;</button>
-  Have 10 minutes? We'll show you how it works with your own kind of place.<span>Pick a time for a quick call &rarr;</span>
+  See it working for your kind of place in 10 minutes.<span>Book a free demo &rarr;</span>
 </div>
 <div class="tk" id="tk" role="dialog" aria-label="Talk to us" aria-hidden="true"
   data-action="<?= e(base_path() . '/talk') ?>" data-slots="<?= e(base_path() . '/talk/slots') ?>" data-csrf="<?= e(csrf_token()) ?>"
-  data-signup="<?= e(base_path() . '/signup?src=chat') ?>" data-book="<?= $_tk_book ? e(talk_url('chat')) : '' ?>" data-meet="<?= e(meet_mode()) ?>" data-conv="<?= e($_tk_conv) ?>">
+  data-signup="<?= e(base_path() . '/signup?src=chat') ?>" data-book="<?= $_tk_book ? e(talk_url('chat')) : '' ?>" data-meet="<?= e(meet_mode()) ?>" data-conv="<?= e($_tk_conv) ?>" data-base="<?= e(base_path()) ?>">
   <div class="tk-head">
     <b>Questions? Talk to a person</b>
-    <span>The <?= e($_tk_name) ?> team · pick a time or send a message</span>
+    <span>The <?= e($_tk_name) ?> team · book a demo or send a message</span>
     <button type="button" class="tk-x" id="tk-x" aria-label="Close">&times;</button>
   </div>
   <div class="tk-body" id="tk-body" aria-live="polite">
-    <div class="tk-msg">Hi! The fastest way to see if it fits: a 10-minute call where we show you how it works. Or ask us anything.</div>
+    <div class="tk-msg">Hi! Want to see it with your own setup? Book a free 10-minute demo, or start free in a minute (no card). Or ask us anything.</div>
     <div class="tk-chips" id="tk-start">
-      <button type="button" data-go="pick">Pick a time for a call</button>
+      <button type="button" data-go="pick">Book a free demo</button>
+      <a href="<?= e(base_path() . '/signup?src=chat') ?>">Start free, no card</a>
       <button type="button" data-q="price">How much is it?</button>
       <button type="button" data-q="need">What do I need?</button>
       <button type="button" data-q="setup">Can you set it up for me?</button>
@@ -117,7 +118,7 @@ body.tk-open .tk-nudge { display: none; }
     </div>
   </div>
   <div class="tk-foot">
-    <button type="button" class="p" data-go="pick">Pick a time</button>
+    <button type="button" class="p" data-go="pick">Book a demo</button>
     <button type="button" class="g" data-go="ask">Message us</button>
     <?php if ($_tk_phone !== ''): ?><a class="g" href="tel:<?= e(preg_replace('/[^0-9+]/', '', $_tk_phone)) ?>">Call us</a><?php endif; ?>
   </div>
@@ -149,7 +150,7 @@ body.tk-open .tk-nudge { display: none; }
   var box = document.getElementById('tk'), btn = document.getElementById('tk-btn'), body = document.getElementById('tk-body'), nudge = document.getElementById('tk-nudge');
   if (!box || !btn) return;
   var book = box.dataset.book, zoom = box.dataset.meet === 'zoom', tz = '';
-  var pickSay = zoom ? 'Great! Choose a day and time that suits you. We send you a Zoom link.' : 'Great! Choose a day and time that suits you. We call you then.';
+  var pickSay = zoom ? 'Great! Choose a day and time for your free demo. We send you a Zoom link.' : 'Great! Choose a day and time for your free demo. We call you then.';
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
   function store(k, v) { try { if (v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); } catch (e) { return null; } }
   function open(on) {
@@ -170,7 +171,7 @@ body.tk-open .tk-nudge { display: none; }
     });
     body.appendChild(c); down();
   }
-  function next() { chips([{ t: 'Pick a time for a call', go: 'pick' }, { t: 'Start free', href: box.dataset.signup }, { t: 'Ask something else', go: 'ask' }]); }
+  function next() { chips([{ t: 'Book a free demo', go: 'pick' }, { t: 'Start free', href: box.dataset.signup }, { t: 'Ask something else', go: 'ask' }]); }
   var fmtDay = { weekday: 'short' }, fmtNum = { month: 'short', day: 'numeric' }, fmtTime = { hour: 'numeric', minute: '2-digit' };
   function pick() {
     if (book) { window.open(book, '_blank', 'noopener'); return; }
@@ -242,21 +243,21 @@ body.tk-open .tk-nudge { display: none; }
         if (!d.ok) { err.textContent = d.error || 'Please try again.'; b.disabled = false; if (d.retaken) { say(d.error); pick(); } return; }
         f.remove(); say(d.message);
         try { if (typeof gtag === 'function') { if (box.dataset.conv) gtag('event', 'conversion', { send_to: box.dataset.conv }); gtag('event', 'generate_lead', { method: 'chat_' + k }); } } catch (e) {}
-        if (k !== 'book') chips([{ t: 'Or pick a time now', go: 'pick' }]);
+        if (k !== 'book') chips([{ t: 'Or book a demo now', go: 'pick' }]);
       })
       .catch(function () { err.textContent = 'Could not send. Please check your connection and try again.'; b.disabled = false; });
   }
   box.addEventListener('click', function (ev) {
     var t = ev.target.closest('button[data-q], button[data-go]'); if (!t) return;
     if (t.dataset.q) { say(t.textContent, true); say(document.getElementById('tk-a-' + t.dataset.q).content.textContent); next(); }
-    else if (t.dataset.go === 'pick') { say('I\'d like to pick a time', true); if (!book) say(pickSay); pick(); }
+    else if (t.dataset.go === 'pick') { say('I\'d like to book a demo', true); if (!book) say(pickSay); pick(); }
     else if (t.dataset.go === 'call') { say('Please call me', true); say('Happy to. Leave your number and the best time, and a person from our team calls you, usually within one business day.'); form('call'); }
     else if (t.dataset.go === 'ask') { say('I have a question', true); say('Sure, type it below. We reply by email or phone, usually the same business day.'); form('ask'); }
   });
   btn.addEventListener('click', function () { open(!box.classList.contains('on')); });
   document.getElementById('tk-x').addEventListener('click', function () { open(false); btn.focus(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) open(false); });
-  function openPick() { open(true); if (!body.querySelector('.tk-pick')) { say('I\'d like to pick a time', true); if (!book) say(pickSay); pick(); } }
+  function openPick() { open(true); if (!body.querySelector('.tk-pick')) { say('I\'d like to book a demo', true); if (!book) say(pickSay); pick(); } }
   document.querySelectorAll('a[href$="#talk"], a[href$="#talk-pick"]').forEach(function (a) {
     a.addEventListener('click', function (e) { e.preventDefault(); if (/#talk-pick$/.test(a.getAttribute('href'))) openPick(); else open(true); });
   });
@@ -267,9 +268,19 @@ body.tk-open .tk-nudge { display: none; }
     if (nudged || box.classList.contains('on')) return; nudged = true; store('cio_tkn', '1');
     nudge.classList.add('on'); nudge.setAttribute('aria-hidden', 'false'); setTimeout(hideNudge, 15000);
   }
-  if (!nudged) {
-    var nt = setTimeout(showNudge, 25000);
-    window.addEventListener('scroll', function () { var h = document.documentElement; if ((h.scrollTop + innerHeight) / h.scrollHeight > 0.35) showNudge(); }, { passive: true });
+  // After 10 seconds, once per visit: on a computer the chat opens by itself (minimise it with × and it stays closed for the
+  // rest of the visit); on a phone, where an open chat would cover the page, the small nudge shows instead.
+  // Not on the sign-up, demo and call-back pages, where the visitor is already filling in a form.
+  var formPage = /^\/(signup|demo|hello)(\/|$)/.test(location.pathname.replace(box.dataset.base || '', ''));
+  var wide = window.matchMedia && window.matchMedia('(min-width: 800px)').matches;
+  if (!formPage && store('cio_tka') !== '1' && store('cio_tk') !== '0' && !box.classList.contains('on')) {
+    setTimeout(function () {
+      if (box.classList.contains('on') || document.querySelector('.ckp.on')) return; // already open, or the checklist card is showing
+      store('cio_tka', '1');
+      if (wide) open(true); else showNudge();
+    }, 10000);
+  } else if (!nudged && !formPage) {
+    setTimeout(showNudge, 25000);
   }
   nudge.addEventListener('click', function (e) { if (e.target.id === 'tk-nx') { e.stopPropagation(); hideNudge(); return; } openPick(); });
   nudge.addEventListener('keydown', function (e) { if (e.key === 'Enter') openPick(); });

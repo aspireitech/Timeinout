@@ -3,13 +3,13 @@
   <div class="lead-intro">
     <span class="lead-pill"><?= icon('clock', 16) ?> 10-minute call</span>
     <h1><?= $p ? 'Hi ' . e($p['first_name'] ?: $p['org']) . '!' : 'Let\'s talk' ?></h1>
-    <p class="muted">Pick a time, or tell us when to call. We will show you <?= e(cfg('app_name')) ?> with your own people and answer every question. No pressure, no card.</p>
+    <p class="muted">Book a free demo at a time that suits you, or tell us when to call. We will show you <?= e(cfg('app_name')) ?> with your own people and answer every question. No pressure, no card.</p>
     <ul class="lead-points">
       <li><?= icon('check', 18) ?> A tablet at the door: people tap their name to sign in and out</li>
       <li><?= icon('check', 18) ?> Live list of who is here, and reports in your inbox every morning</li>
       <li><?= icon('check', 18) ?> We set it up for you: send us your list in any format</li>
     </ul>
-    <p style="margin-top:14px"><?php if (booking_on()): ?><a class="btn btn-primary btn-lg" href="<?= e(talk_url('hello')) ?>" target="_blank" rel="noopener"><?= icon('clock', 16) ?> Pick a time that suits you</a><?php elseif (setting('chat_on', '1') === '1'): ?><a class="btn btn-primary btn-lg" href="#talk-pick"><?= icon('clock', 16) ?> Pick a time that suits you</a><?php endif; ?>
+    <p style="margin-top:14px"><?php if (booking_on()): ?><a class="btn btn-primary btn-lg" href="<?= e(talk_url('hello')) ?>" target="_blank" rel="noopener"><?= icon('clock', 16) ?> Book your free demo</a><?php elseif (setting('chat_on', '1') === '1'): ?><a class="btn btn-primary btn-lg" href="#talk-pick"><?= icon('clock', 16) ?> Book your free demo</a><?php endif; ?>
       <br><span class="muted small">See open times in your own time zone and book in 20 seconds, or leave your number and we call you.</span></p>
     <?php if ($offer): ?><p style="background:#FFF6E5;border-radius:12px;padding:12px 14px;margin-top:14px"><b><?= e($offer) ?></b></p><?php endif; ?>
   </div>
