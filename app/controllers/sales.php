@@ -416,7 +416,12 @@ function platform_pulse(bool $json = false): void
     $key = (string) setting('pulse_key', '');
     // The secret comes in the link (?k=) or, for /pulse.json, in an X-Pulse-Key header (so it never sits in a URL or log)
     $sent = (string) ($_SERVER['HTTP_X_PULSE_KEY'] ?? input('k'));
-    if (strlen($key) < 32 || !hash_equals($key, $sent)) {
+    // /pulse.json also opens with the prospect API key (X-Api-Key), which already reads more than this. One saved key
+    // per website is all a monitoring environment can send, and the prospect finder needs that one.
+    $apiHash = (string) setting('prospect_api_key_hash', '');
+    $apiKey = (string) ($_SERVER['HTTP_X_API_KEY'] ?? '');
+    $apiOk = $json && $apiHash !== '' && $apiKey !== '' && hash_equals($apiHash, hash('sha256', $apiKey));
+    if (!$apiOk && (strlen($key) < 32 || !hash_equals($key, $sent))) {
         usleep(250000);
         http_response_code(404);
         echo 'Not found';
