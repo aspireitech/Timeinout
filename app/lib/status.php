@@ -124,9 +124,9 @@ function system_status(bool $detail = false): array
             $c[] = ['name' => 'Outreach to prospects', 'state' => $on ? 'ok' : 'info', 'public' => '', 'detail' =>
                 ($on ? 'Sending on' : 'Sending off' . (outreach_problem() ? ': ' . outreach_problem() : '')) . " · $sent sent in the last 24 h · "
                 . implode(' · ', array_map(fn($k, $v) => (PROSPECT_STATUSES[$k] ?? $k) . ": $v", array_keys($counts), $counts))];
-            $f = status_age(val("SELECT MAX(created_at) FROM prospects WHERE added_by = 'finder'"));
-            $c[] = ['name' => 'Daily lead finder (Claude)', 'state' => $f === null ? 'info' : ($f > 36 * 3600 ? 'warn' : 'ok'), 'public' => '',
-                'detail' => 'Last delivery ' . status_ago($f) . '.'];
+            foreach (automation_checks() as $a) {
+                $c[] = $a;
+            }
         } catch (Throwable $e) {
         }
     }
@@ -144,4 +144,43 @@ function status_overall(array $components): string
         }
     }
     return ['ok', 'warn', 'down'][$worst];
+}
+
+/**
+ * The Claude scheduled tasks that work on the site through /api/prospects (daily lead finder, nightly sales review)
+ * and their shared key. Shown in /status (provider view) and emailed by automation_watch() when something stopped.
+ */
+function automation_checks(): array
+{
+    $c = [];
+    $ok = status_age((string) setting('prospect_api_ok_at', '') ?: null);
+    $bad = status_age((string) setting('prospect_api_rejected_at', '') ?: null);
+    // Refused more recently than it last worked, within 2 days: the key in the Claude environment is wrong or missing
+    $keyBad = $bad !== null && $bad < 48 * 3600 && ($ok === null || $bad < $ok);
+    $c[] = ['name' => 'Claude automation key', 'state' => $keyBad ? 'down' : ($ok === null ? 'info' : 'ok'), 'public' => '',
+        'detail' => $keyBad
+            ? 'The key was refused ' . status_ago($bad) . ' (Invalid or missing X-Api-Key): the lead finder and nightly review cannot work. Put the finder key back in the Claude environment "Timeinout" (network secret for clockinoutapp.com, header X-Api-Key); only one key per website.'
+            : 'Last used ' . status_ago($ok) . '.'];
+    $f = status_age(val("SELECT MAX(created_at) FROM prospects WHERE added_by = 'finder'"));
+    $c[] = ['name' => 'Daily lead finder (Claude)', 'state' => $f === null ? 'info' : ($f > 54 * 3600 ? 'down' : ($f > 30 * 3600 ? 'warn' : 'ok')), 'public' => '',
+        'detail' => 'Last delivery ' . status_ago($f) . '.'];
+    $r = status_age((string) setting('nightly_review_at', '') ?: null);
+    $c[] = ['name' => 'Nightly sales review (Claude)', 'state' => $r === null ? 'info' : ($r > 50 * 3600 ? 'down' : ($r > 26 * 3600 ? 'warn' : 'ok')), 'public' => '',
+        'detail' => 'Last ran ' . status_ago($r) . '.'];
+    return $c;
+}
+
+/** Hourly: one email a day to the provider while a Claude automation check is not ok. */
+function automation_watch(): array
+{
+    $bad = array_values(array_filter(automation_checks(), fn($a) => in_array($a['state'], ['warn', 'down'], true)));
+    $today = gmdate('Y-m-d');
+    if (!$bad || setting('automation_alert_day', '') === $today) {
+        return [];
+    }
+    setting_set('automation_alert_day', $today);
+    $rows = implode('', array_map(fn($a) => '<li><b>' . e($a['name']) . ':</b> ' . e($a['detail']) . '</li>', $bad));
+    provider_alert('ACTION: Claude automation stopped (' . count($bad) . ')', '<h2 style="margin:0 0 8px">Claude automation needs a look</h2><ul>' . $rows
+        . '</ul><p>Details: /status while signed in to /super. Fix steps: Confluence page 8, "All automated jobs".</p>');
+    return ['Automation alert emailed: ' . implode(', ', array_column($bad, 'name'))];
 }

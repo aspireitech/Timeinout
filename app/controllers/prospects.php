@@ -169,6 +169,22 @@ function webhook_unsubscribe_one_click(): void
 }
 
 /**
+ * Remembers when the Claude automation's key last worked and was last refused (at most one write per 10 minutes each,
+ * so random requests cannot flood the database). /status and automation_watch() use it to say "key rejected".
+ */
+function api_key_seen(bool $ok): void
+{
+    $k = $ok ? 'prospect_api_ok_at' : 'prospect_api_rejected_at';
+    $last = status_age((string) setting($k, '') ?: null);
+    if ($last === null || $last > 600) {
+        try {
+            setting_set($k, gmdate('Y-m-d H:i:s'));
+        } catch (Throwable $e) {
+        }
+    }
+}
+
+/**
  * API for the daily prospect finder. Header X-Api-Key: the key from /super → Prospects.
  *   GET  → {"known_domains": [...]} so the finder skips organizations already in the list
  *   POST {"prospects": [{"org","first_name","email","phone","website","city","state","kind","source"}, ...]}
@@ -179,8 +195,10 @@ function webhook_prospects(): void
     $hash = (string) setting('prospect_api_key_hash', '');
     $key = (string) ($_SERVER['HTTP_X_API_KEY'] ?? '');
     if ($hash === '' || $key === '' || !hash_equals($hash, hash('sha256', $key))) {
+        api_key_seen(false);
         json_out(['error' => 'Invalid or missing X-Api-Key'], 401);
     }
+    api_key_seen(true);
     $GLOBALS['audit_system'] = true;
     if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'GET' && input('summary') === '1') {
         // Read-only status for the provider's assistant: what was sent, what is queued, did the hourly job run

@@ -12,6 +12,7 @@
 <tr><td>Kiosk check-in method</td><td>"Scan badge only" enforced on the server; front-desk code hashed and rate-limited (5 tries per 15 minutes)</td></tr>
 <tr><td>Microsoft 365 app</td><td>Mail.Send + Mail.Read application permissions, limited to contact@ and reports@ by an Exchange application access policy (verify with Test-ApplicationAccessPolicy, page 4); the inbox is only read, never changed</td></tr>
 <tr><td>Release gate</td><td>Every update zip is built only after <code>php cron/release_check.php --zip …</code> passes: syntax, no secrets, headers, CSRF and webhook checks, no request data in SQL or redirects, no new unescaped output, additive migrations (page 10, section 10)</td></tr>
+<tr><td>Monitoring access</td><td><code>/pulse</code> and <code>/pulse.json</code> answer 404 without the secret; <code>/pulse.json</code> gives numbers only (no names, emails or phones) and also opens with the prospect finder key; refused keys are recorded (at most one write per 10 minutes) and shown on /status</td></tr>
 <tr><td>Audit</td><td>Every sign-in, change, import, export and payment recorded</td></tr>
 <tr><td>Privacy</td><td>Portals hidden from search engines; no analytics in portals or <code>/super</code></td></tr>
 </tbody></table>
@@ -44,3 +45,5 @@
 <tr><td>Fake "reply" or "Undeliverable" email to stop outreach</td><td>Fixed: messages failing DMARC (or SPF and DKIM) are ignored</td></tr>
 <tr><td>Secrets in the public repository</td><td>None: no config.php, keys, passwords or hosting account IDs</td></tr>
 </tbody></table>
+<h2>Security test, 8 Dec 2026</h2>
+<p>32 checks passed on a local copy and every check that does not need the key passed on the live site: <code>/pulse</code> and <code>/pulse.json</code> 404 without the key or with a wrong one, <code>/pulse</code> does not open with the finder key, <code>/api/prospects</code> 401 with a wrong key, <code>/super</code> and <code>/run-cron</code> closed, <code>app/</code>, <code>.git</code>, <code>.env</code>, <code>backups/</code>, <code>cron/</code>, <code>docs/</code>, token files 403/404, no path traversal through the new page addresses, no open redirect, <code>?src=</code> not reflected unescaped, security headers present. The live site sends a second, harmless <code>Content-Security-Policy: upgrade-insecure-requests</code> header from the hosting.</p>

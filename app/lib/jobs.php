@@ -20,6 +20,7 @@ function run_hourly_jobs(bool $forceReports = false, bool $forceScorecard = fals
         'traffic'   => fn() => traffic_purge(),
         'subscribers' => fn() => run_subscribers(),
         'meetings'  => fn() => meet_sync(true), // booked calls deleted or moved in Outlook
+        'automation' => fn() => automation_watch(), // email the provider once a day if the lead finder, nightly review or their key stopped
     ];
     $lines = [];
     $errors = 0;
